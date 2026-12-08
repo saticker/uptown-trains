@@ -54,7 +54,7 @@
 import { FEEDS, STOPS, decodeFeed, nextTrains } from './gtfs.js';
 
 const $ = (id) => document.getElementById(id);
-const fmtClock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtClock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 
 // Try the MTA directly; if the browser blocks it (CORS), fall back to the local proxy in server.js.
 async function getFeed(name) {
