@@ -8,9 +8,9 @@ export const FEEDS = {
 
 // GTFS stop IDs (N suffix = northbound / uptown platform).
 export const STOPS = {
-  SIXTH_57: 'B10N',   // 57 St (6 Av) — F
+  SIXTH_57: 'B10N',   // 57 St (6 Av) — M (was F before the 2025 F/M swap)
   SEVENTH_57: 'R14N', // 57 St–7 Av — N Q R W
-  LEX_63: 'B08N',     // Lexington Av/63 St — F Q
+  LEX_63: 'B08N',     // Lexington Av/63 St — M Q
 };
 
 // ---- protobuf wire-format reader ----
