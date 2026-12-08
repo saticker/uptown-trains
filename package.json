@@ -1,0 +1,11 @@
+{
+  "name": "uptown-trains",
+  "version": "1.0.0",
+  "description": "Next uptown trains at 57 St (6 Av) and 57 St–7 Av trains that stop at Lexington Av/63 St.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node gtfs.test.js"
+  }
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111">
+<title>Uptown trains</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f4f2; --card:#fff; --fg:#111; --muted:#6b6b6b; --line:#e3e3e0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1c1c1c; --fg:#f2f2f2; --muted:#9a9a9a; --line:#2c2c2c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:480px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .status { color:var(--muted); font-size:13px; margin-bottom:16px; min-height:1.4em; }
+  .status.err { color:#d33; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  .bullet { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:18px; color:#fff; flex:none; }
+  .r-F, .r-M, .r-B, .r-D { background:#ff6319; }
+  .r-N, .r-Q, .r-R, .r-W { background:#fccc0a; color:#111; }
+  .mins { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; min-width:70px; }
+  .mins small { font-size:14px; font-weight:500; color:var(--muted); }
+  .detail { color:var(--muted); font-size:13px; }
+  .empty { color:var(--muted); padding:8px 0; }
+  button { font:inherit; padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Uptown trains</h1>
+  <div class="status" id="status">Loading…</div>
+
+  <section>
+    <h2>57 St &amp; 6 Av</h2>
+    <div class="sub">Next 2 uptown trains</div>
+    <ul id="sixth"><li class="empty">…</li></ul>
+  </section>
+
+  <section>
+    <h2>57 St &amp; 7 Av</h2>
+    <div class="sub">Next 2 uptown trains that stop at Lexington Av/63 St</div>
+    <ul id="seventh"><li class="empty">…</li></ul>
+  </section>
+
+  <button id="refresh">Refresh</button>
+</main>
+
+<script type="module">
+import { FEEDS, STOPS, decodeFeed, nextTrains } from './gtfs.js';
+
+const $ = (id) => document.getElementById(id);
+const fmtClock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// Try the MTA directly; if the browser blocks it (CORS), fall back to the local proxy in server.js.
+async function getFeed(name) {
+  const tries = [FEEDS[name], `./feed/${name}`];
+  let lastErr;
+  for (const url of tries) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`${res.status} from ${url}`);
+      return decodeFeed(await res.arrayBuffer());
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+let data = null; // { sixth, seventh, fetchedAt } — a few extra trains so the list stays full between refreshes
+
+function render() {
+  if (!data) return;
+  const now = Date.now() / 1000;
+  const upcoming = (trains) => trains.filter((t) => t.time >= now - 30).slice(0, 2);
+  const row = (t, extra) => {
+    const m = Math.max(0, Math.floor((t.time - now) / 60));
+    return `<li>
+      <div class="bullet r-${t.routeId}">${t.routeId ?? '?'}</div>
+      <div class="mins">${m === 0 ? 'Now' : `${m}<small> min</small>`}</div>
+      <div class="detail">${fmtClock(t.time)}${extra ? `<br>${extra}` : ''}</div>
+    </li>`;
+  };
+  const list = (el, trains, extra) => {
+    el.innerHTML = trains.length ? trains.map((t) => row(t, extra(t))).join('')
+                                 : '<li class="empty">No trains scheduled right now</li>';
+  };
+  list($('sixth'), upcoming(data.sixth), () => '');
+  list($('seventh'), upcoming(data.seventh),
+       (t) => t.viaTime ? `At Lex/63 St ${fmtClock(t.viaTime)}` : '');
+  const age = Math.round(now - data.fetchedAt);
+  $('status').className = 'status';
+  $('status').textContent = `Updated ${age < 5 ? 'just now' : age + ' s ago'}`;
+}
+
+async function load() {
+  $('status').textContent = 'Refreshing…';
+  try {
+    const [bdfm, nqrw] = await Promise.all([getFeed('bdfm'), getFeed('nqrw')]);
+    const now = Date.now() / 1000;
+    data = {
+      sixth: nextTrains(bdfm, STOPS.SIXTH_57, { now, count: 5 }),
+      seventh: nextTrains(nqrw, STOPS.SEVENTH_57, { viaStopId: STOPS.LEX_63, now, count: 5 }),
+      fetchedAt: now,
+    };
+    render();
+  } catch (e) {
+    $('status').className = 'status err';
+    $('status').textContent = `Couldn't load train times (${e.message}). If the browser blocked the MTA feed, run "node server.js" and open http://localhost:8080.`;
+  }
+}
+
+$('refresh').onclick = load;
+load();
+setInterval(load, 30000);  // fresh data every 30 s
+setInterval(render, 5000); // keep the minute counts ticking
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
