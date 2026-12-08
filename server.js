@@ -1,6 +1,6 @@
 // Optional local server: serves this folder and proxies the MTA feeds,
 // for browsers that block fetching the MTA directly (CORS).
-// Usage: node uptown/server.js   then open http://localhost:8080
+// Usage: node server.js   then open http://localhost:8080
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
