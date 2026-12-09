@@ -45,8 +45,6 @@
   .led .dest::after { content: ' ..........................................................'; color: #7a4a10; text-shadow: none; }
   .led .min { white-space: nowrap; flex: none; }
   .led .now { animation: blink 1s steps(1) infinite; }
-  .led .msg { color: #ff9a1f; opacity: .85; font-size: 15px; text-shadow: 0 0 5px rgba(255,140,20,.6);
-    border-top: 1px dashed #3a2508; margin-top: 6px; padding-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .led .empty { color: #ff9a1f; padding: 4px 0; }
   @keyframes blink { 50% { opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .led .now { animation: none; } }
@@ -151,14 +149,9 @@ function sections() {
   const now = Date.now() / 1000;
   const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 2)
     .map((t) => ({ ...t, mins: Math.max(0, Math.floor((t.time - now) / 60)) }));
-  const times = (ts) => ts.map((t) => clock(t.time).replace(/ [AP]M$/, '')).join(' · ');
   return [
-    { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth),
-      sub: (t) => clock(t.time),
-      msg: (ts) => ts.length ? `Arrives ${times(ts)}` : '' },
-    { title: '57 St–7 Av', routes: ['N', 'Q'], trains: upcoming(data?.seventh),
-      sub: (t) => clock(t.time),
-      msg: (ts) => ts.length ? `Arrives ${times(ts)}` : '' },
+    { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth) },
+    { title: '57 St–7 Av', routes: ['N', 'Q'], trains: upcoming(data?.seventh) },
   ];
 }
 
@@ -174,7 +167,6 @@ function renderLed(secs, nowClock) {
             <span class="dest">${esc(name(t.destStopId))}</span>
             <span class="min${t.mins === 0 ? ' now' : ''}">${t.mins === 0 ? 'Now' : `${t.mins} min`}</span></div>`).join('')
           : `<div class="empty">${emptyText()}</div>`}
-        ${s.msg(s.trains) ? `<div class="msg">◂ ${esc(s.msg(s.trains))}</div>` : ''}
       </div>`).join('');
 }
 
@@ -187,7 +179,7 @@ function renderScreen(secs, nowClock) {
           <span class="st">${esc(s.title)}</span></div>
         ${s.trains.length ? s.trains.map((t) => `
           <div class="row"><div class="bul ${colour(t.routeId)}">${esc(t.routeId)}</div>
-            <div class="dest"><b>${esc(name(t.destStopId))}</b><span>${esc(s.sub(t))}</span></div>
+            <div class="dest"><b>${esc(name(t.destStopId))}</b><span>${esc(clock(t.time))}</span></div>
             ${t.mins === 0 ? '<div class="m arr"><b>Now</b><span>Arriving</span></div>'
                            : `<div class="m"><b>${t.mins}</b><span>min</span></div>`}</div>`).join('')
           : `<div class="row empty">${emptyText()}</div>`}
