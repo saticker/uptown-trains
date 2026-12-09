@@ -10,7 +10,7 @@ Each train shows its route, destination, minutes away and clock time. There are 
 - **LED:** amber dot-matrix boards, like the older platform countdown clocks.
 - **Screen:** white text and coloured route bullets on dark panels, like the newer platform screens.
 
-Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. For 7 Av it also shows when the train reaches Lex/63 St. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key.
+Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key.
 
 ## Run it
 

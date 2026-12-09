@@ -149,14 +149,14 @@ function sections() {
   const now = Date.now() / 1000;
   const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 2)
     .map((t) => ({ ...t, mins: Math.max(0, Math.floor((t.time - now) / 60)) }));
-  const viaTimes = (ts) => ts.filter((t) => t.viaTime).map((t) => clock(t.viaTime).replace(/ [AP]M$/, ''));
+  const times = (ts) => ts.map((t) => clock(t.time).replace(/ [AP]M$/, '')).join(' · ');
   return [
     { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth),
       sub: (t) => clock(t.time),
       msg: (ts) => ts[0]?.nextStopId ? `Next stop ${name(ts[0].nextStopId)}` : '' },
     { title: '57 St–7 Av', routes: ['N', 'Q'], trains: upcoming(data?.seventh),
-      sub: (t) => t.viaTime ? `Lex/63 St at ${clock(t.viaTime)}` : '',
-      msg: (ts) => viaTimes(ts).length ? `At Lex/63 St ${viaTimes(ts).join(' · ')}` : '' },
+      sub: (t) => clock(t.time),
+      msg: (ts) => ts.length ? `Arrives ${times(ts)}` : '' },
   ];
 }
 
