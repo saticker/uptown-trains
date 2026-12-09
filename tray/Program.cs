@@ -1,5 +1,5 @@
 // Entry point. Normal start: the tray app (one copy at a time).
-// "UptownTrains.exe --selftest <folder> [--live] [--check-led-font]": checks the decoder and drawing, writes PNGs, exit code 0 = pass.
+// "UptownTrains.exe --selftest <folder> [--live] [--check-led-font] [--check-tray-pin]": checks the decoder and drawing, writes PNGs, exit code 0 = pass.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -20,7 +20,7 @@ namespace UptownTrains
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             if (args.Length > 0 && args[0] == "--selftest")
-                return SelfTest.Run(args.Length > 1 ? args[1] : ".", args.Contains("--live"), args.Contains("--check-led-font"));
+                return SelfTest.Run(args.Length > 1 ? args[1] : ".", args.Contains("--live"), args.Contains("--check-led-font"), args.Contains("--check-tray-pin"));
 
             using (var mutex = new Mutex(true, @"Local\UptownTrainsTray", out bool first))
             {
@@ -51,7 +51,7 @@ namespace UptownTrains
 
         static void Check(bool ok, string what) { if (!ok) throw new Exception("Check failed: " + what); }
 
-        public static int Run(string dir, bool live, bool checkLedFont)
+        public static int Run(string dir, bool live, bool checkLedFont, bool checkTrayPin)
         {
             try
             {
@@ -102,6 +102,45 @@ namespace UptownTrains
                         Check(bmp.Width == 660 && bmp.Height > 300 && link.Width > 0, "board size");
                         bmp.Save(Path.Combine(dir, led ? "board-led.png" : "board-screen.png"), ImageFormat.Png);
                     }
+                // The pop-up with four trains a station (a bunched pair, then two more).
+                Train T(string r, long secs, string dest) => new Train { RouteId = r, TripId = r + secs, DestStopId = dest, Time = now + secs };
+                var four = new Board
+                {
+                    Sixth = new List<Train> { T("M", 60, "G08N"), T("M", 150, "G08N"), T("M", 720, "G08N"), T("M", 1300, "G08N"), T("M", 1900, "G08N") },
+                    Seventh = new List<Train> { T("Q", 10, "Q05N"), T("N", 480, "Q05N"), T("Q", 900, "Q05N"), T("Q", 1500, "Q05N") },
+                    FetchedAt = now,
+                };
+                foreach (var led in new[] { false, true })
+                    using (var bmp = Render.DrawBoard(four, led, "Updated just now", now, 1f, out _))
+                    {
+                        Check(bmp.Height < 700, "four-train pop-up fits on a laptop screen at 100%");
+                        bmp.Save(Path.Combine(dir, led ? "board4-led.png" : "board4-screen.png"), ImageFormat.Png);
+                    }
+
+                if (checkTrayPin)
+                {
+                    // A fake Windows 11 tray entry for this exe (with a known-folder path, as Windows writes them).
+                    const string key = @"Control Panel\NotifyIconSettings\UptownTrainsSelfTest";
+                    try
+                    {
+                        using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key))
+                        {
+                            k.SetValue("ExecutablePath", @"{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}\Programs\UptownTrains\" + Path.GetFileName(Application.ExecutablePath));
+                            k.SetValue("IsPromoted", 0, Microsoft.Win32.RegistryValueKind.DWord);
+                        }
+                        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        Check(TrayPin.PinNew(done) && done.Contains("UptownTrainsSelfTest"), "tray entry found");
+                        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key))
+                            Check((int)k.GetValue("IsPromoted") == 1, "tray entry pinned");
+                        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key, true))
+                            k.SetValue("IsPromoted", 0, Microsoft.Win32.RegistryValueKind.DWord); // as if hidden later in Settings
+                        Check(!TrayPin.PinNew(done), "an entry is only pinned once");
+                        using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key))
+                            Check((int)k.GetValue("IsPromoted") == 0, "a later hide is respected");
+                    }
+                    finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key, false); }
+                }
+
                 using (var strip = new Bitmap(5 * 40, 64))
                 {
                     using (var g = Graphics.FromImage(strip))

@@ -39,6 +39,8 @@ Hover over an icon for both stations' next two trains. Click one for a pop-up bo
 - Show the train after
 - Show or hide each station's icons
 - Start with Windows
+
+On Windows 11 the icons pin themselves to the taskbar (rather than the ^ overflow) the first time each appears; hide one in Settings → Personalization → Taskbar and it stays hidden.
 - Quit
 
 **Install:** download `UptownTrains.exe` (under 100 KB) from the [latest release](https://github.com/saticker/uptown-trains/releases/latest) and run it; there's nothing to install. It's unsigned, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**. Settings are kept in `%APPDATA%\UptownTrains\settings.txt`.

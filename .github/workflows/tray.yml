@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           $out = Join-Path $pwd "selftest"
-          $p = Start-Process -FilePath "tray\bin\Release\UptownTrains.exe" -ArgumentList "--selftest", "`"$out`"", "--live", "--check-led-font" -Wait -PassThru
+          $p = Start-Process -FilePath "tray\bin\Release\UptownTrains.exe" -ArgumentList "--selftest", "`"$out`"", "--live", "--check-led-font", "--check-tray-pin" -Wait -PassThru
           Get-Content (Join-Path $out "selftest.txt")
           Get-Item "tray\bin\Release\UptownTrains.exe" | Select-Object Name, Length
           if ($p.ExitCode -ne 0) { throw "Self-test failed ($($p.ExitCode))" }

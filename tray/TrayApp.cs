@@ -18,6 +18,7 @@ namespace UptownTrains
         public string Style = "screen";
         public bool ShowSixth = true, ShowSeventh = true;
         public int Cutoff = 5; // show the train after when the next is within this many minutes; -1 always, 0 never
+        public HashSet<string> Pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // tray entries already pinned once
 
         static string PathName => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UptownTrains", "settings.txt");
@@ -36,6 +37,7 @@ namespace UptownTrains
                     else if (k == "show_sixth") s.ShowSixth = v != "false";
                     else if (k == "show_seventh") s.ShowSeventh = v != "false";
                     else if (k == "cutoff" && int.TryParse(v, out int c) && c >= -1 && c <= 60) s.Cutoff = c;
+                    else if (k == "pinned") s.Pinned.UnionWith(v.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
                 }
             }
             catch (IOException) { }
@@ -55,6 +57,7 @@ namespace UptownTrains
                     "show_sixth=" + (ShowSixth ? "true" : "false"),
                     "show_seventh=" + (ShowSeventh ? "true" : "false"),
                     "cutoff=" + Cutoff,
+                    "pinned=" + string.Join(",", Pinned),
                 });
             }
             catch (IOException) { }
@@ -89,6 +92,45 @@ namespace UptownTrains
                 }
                 catch (Exception) { }
             }
+        }
+    }
+
+    /// <summary>
+    /// Keeps this app's icons on the taskbar rather than in the overflow (^) menu (Windows 11).
+    /// Windows keeps one entry per icon under HKCU\Control Panel\NotifyIconSettings; each entry of ours
+    /// is pinned once, the first time it appears, so hiding one later in Settings sticks.
+    /// </summary>
+    static class TrayPin
+    {
+        const string Key = @"Control Panel\NotifyIconSettings";
+
+        /// <summary>Pins entries for this exe not pinned before; returns true if any changed.</summary>
+        public static bool PinNew(HashSet<string> done)
+        {
+            bool changed = false;
+            try
+            {
+                string file = "\\" + Path.GetFileName(Application.ExecutablePath);
+                using (var root = Registry.CurrentUser.OpenSubKey(Key))
+                {
+                    if (root == null) return false; // Windows 10: no per-icon setting here
+                    foreach (var name in root.GetSubKeyNames())
+                    {
+                        if (done.Contains(name)) continue;
+                        using (var k = root.OpenSubKey(name, true))
+                        {
+                            // Paths may start with a known-folder GUID instead of a drive, so match on the file name.
+                            if (!(k?.GetValue("ExecutablePath") is string exe) ||
+                                !exe.EndsWith(file, StringComparison.OrdinalIgnoreCase)) continue;
+                            if (!(k.GetValue("IsPromoted") is int p) || p != 1) k.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
+                            done.Add(name);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            catch (Exception) { }
+            return changed;
         }
     }
 
@@ -183,6 +225,16 @@ namespace UptownTrains
             tick.Start();
             refresh.Start();
             Fetch();
+            PinIcons();
+        }
+
+        /// <summary>Pins any of our tray entries Windows has added since last time, then re-adds the icons so it takes effect.</summary>
+        void PinIcons()
+        {
+            if (!TrayPin.PinNew(settings.Pinned)) return;
+            settings.Save();
+            shown = new bool[4]; // forces UpdateViews to re-add the visible icons
+            UpdateViews();
         }
 
         NotifyIcon MakeIcon()
@@ -260,6 +312,7 @@ namespace UptownTrains
                     if (b != null) { data = b; error = null; }
                     else error = err ?? "error";
                     UpdateViews();
+                    PinIcons(); // Windows registers an icon the first time it shows, so check every refresh
                 }));
             });
         }
