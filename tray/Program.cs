@@ -78,6 +78,23 @@ namespace UptownTrains
                 Check(Render.Minutes(now + 59, now) == 0 && Render.Minutes(now + 60, now) == 1, "minutes");
                 if (checkLedFont) Check(Render.LedFontRenders(), "LED font draws letters");
 
+                // "Train after" icons: shown only when the next train is within the cutoff.
+                var near = new Board
+                {
+                    Sixth = new List<Train> { new Train { RouteId = "M", Time = now + 180 }, new Train { RouteId = "M", Time = now + 840 } },
+                    Seventh = new List<Train> { new Train { RouteId = "Q", Time = now + 540 }, new Train { RouteId = "N", Time = now + 900 } },
+                };
+                string Shown(bool[] b) => string.Concat(b.Select(x => x ? "1" : "0"));
+                var plan = TrayApp.Plan(near, true, true, 5, now);
+                Check(Shown(plan.show) == "1110" && plan.trains[1].Time == now + 840, "cutoff 5: 6 Av gets a second icon, 7 Av doesn't");
+                Check(Shown(TrayApp.Plan(near, true, true, 10, now).show) == "1111", "cutoff 10: both stations get a second icon");
+                Check(Shown(TrayApp.Plan(near, true, true, 0, now).show) == "1010", "never");
+                Check(Shown(TrayApp.Plan(near, true, true, -1, now).show) == "1111", "always");
+                Check(Shown(TrayApp.Plan(near, false, true, 5, now).show) == "0010", "6 Av icons hidden");
+                Check(Shown(TrayApp.Plan(near, true, true, 5, now + 200).show) == "1111", "an arriving M (within 30 s) still counts as next; the Q shows 5 min, so it counts too");
+                Check(Shown(TrayApp.Plan(near, true, true, 5, now + 240).show) == "1011", "once the M has left: 6 Av back to one icon, Q now within 5 min");
+                Check(Shown(TrayApp.Plan(null, true, true, -1, now).show) == "1010", "no data: one icon per station");
+
                 var board = new Board { Sixth = sixth, Seventh = seventh, FetchedAt = now };
                 foreach (var led in new[] { false, true })
                     using (var bmp = Render.DrawBoard(board, led, "Updated just now", now, 2f, out var link))

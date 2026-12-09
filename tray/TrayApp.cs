@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -16,6 +17,7 @@ namespace UptownTrains
     {
         public string Style = "screen";
         public bool ShowSixth = true, ShowSeventh = true;
+        public int Cutoff = 5; // show the train after when the next is within this many minutes; -1 always, 0 never
 
         static string PathName => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UptownTrains", "settings.txt");
@@ -33,6 +35,7 @@ namespace UptownTrains
                     if (k == "style") s.Style = v == "led" ? "led" : "screen";
                     else if (k == "show_sixth") s.ShowSixth = v != "false";
                     else if (k == "show_seventh") s.ShowSeventh = v != "false";
+                    else if (k == "cutoff" && int.TryParse(v, out int c) && c >= -1 && c <= 60) s.Cutoff = c;
                 }
             }
             catch (IOException) { }
@@ -51,6 +54,7 @@ namespace UptownTrains
                     "style=" + Style,
                     "show_sixth=" + (ShowSixth ? "true" : "false"),
                     "show_seventh=" + (ShowSeventh ? "true" : "false"),
+                    "cutoff=" + Cutoff,
                 });
             }
             catch (IOException) { }
@@ -145,19 +149,20 @@ namespace UptownTrains
         }
     }
 
-    sealed class TrayApp : ApplicationContext
+    public sealed class TrayApp : ApplicationContext
     {
         public const string BoardUrl = "https://saticker.github.io/uptown-trains/";
         public static float Scale = 1f;
 
         readonly Settings settings = Settings.Load();
-        readonly NotifyIcon icon6, icon7;
+        readonly NotifyIcon[] icons; // 6 Av next, 6 Av after, 7 Av next, 7 Av after
+        bool[] shown = new bool[4];
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly Control ui = new Control();           // marshals background results to the UI thread
         readonly Timer tick = new Timer { Interval = 5000 };
         readonly Timer refresh = new Timer { Interval = 30000 };
         readonly Dictionary<NotifyIcon, string> iconSig = new Dictionary<NotifyIcon, string>();
-        ToolStripMenuItem styleScreen, styleLed, show6, show7, autostart;
+        ToolStripMenuItem styleScreen, styleLed, show6, show7, autostart, cutoffItems;
         Board data;
         string error;
         bool fetching;
@@ -171,8 +176,7 @@ namespace UptownTrains
             ui.CreateControl();
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = Math.Max(1f, g.DpiX / 96f);
             BuildMenu();
-            icon6 = MakeIcon();
-            icon7 = MakeIcon();
+            icons = new[] { MakeIcon(), MakeIcon(), MakeIcon(), MakeIcon() };
             UpdateViews();
             tick.Tick += (s, e) => UpdateViews();
             refresh.Tick += (s, e) => Fetch();
@@ -198,10 +202,19 @@ namespace UptownTrains
             styleLed = new ToolStripMenuItem("LED", null, (s, e) => SetStyle("led"));
             style.DropDownItems.AddRange(new ToolStripItem[] { styleScreen, styleLed });
             menu.Items.Add(style);
-            show6 = new ToolStripMenuItem("Show 6 Av icon", null, (s, e) => { settings.ShowSixth = !settings.ShowSixth; settings.Save(); UpdateViews(); });
-            show7 = new ToolStripMenuItem("Show 7 Av icon", null, (s, e) => { settings.ShowSeventh = !settings.ShowSeventh; settings.Save(); UpdateViews(); });
+            show6 = new ToolStripMenuItem("Show 6 Av icons", null, (s, e) => { settings.ShowSixth = !settings.ShowSixth; settings.Save(); UpdateViews(); });
+            show7 = new ToolStripMenuItem("Show 7 Av icons", null, (s, e) => { settings.ShowSeventh = !settings.ShowSeventh; settings.Save(); UpdateViews(); });
             autostart = new ToolStripMenuItem("Start with Windows", null, (s, e) => Autostart.Enabled = !Autostart.Enabled);
-            menu.Items.AddRange(new ToolStripItem[] { show6, show7, autostart, new ToolStripSeparator() });
+            var after = new ToolStripMenuItem("Show the train after");
+            foreach (var (label, value) in new[] { ("When the next is within 3 min", 3), ("When the next is within 5 min", 5),
+                                                    ("When the next is within 7 min", 7), ("When the next is within 10 min", 10),
+                                                    ("Always", -1), ("Never", 0) })
+            {
+                var item = new ToolStripMenuItem(label, null, (s, e) => { settings.Cutoff = value; settings.Save(); UpdateViews(); }) { Tag = value };
+                after.DropDownItems.Add(item);
+            }
+            cutoffItems = after;
+            menu.Items.AddRange(new ToolStripItem[] { after, show6, show7, autostart, new ToolStripSeparator() });
             menu.Items.Add("Quit", null, (s, e) => Quit());
             menu.Opening += (s, e) =>
             {
@@ -212,6 +225,7 @@ namespace UptownTrains
                 show6.Enabled = !settings.ShowSixth || settings.ShowSeventh; // never hide both icons
                 show7.Enabled = !settings.ShowSeventh || settings.ShowSixth;
                 autostart.Checked = Autostart.Enabled;
+                foreach (ToolStripMenuItem i in cutoffItems.DropDownItems) i.Checked = (int)i.Tag == settings.Cutoff;
             };
         }
 
@@ -278,15 +292,14 @@ namespace UptownTrains
             return tip.Length > 63 ? tip.Substring(0, 63) : tip; // NotifyIcon limit on .NET Framework
         }
 
-        void SetIcon(NotifyIcon n, List<Train> trains, bool sixth, bool visible, string tip)
+        void SetIcon(NotifyIcon n, Train t, bool sixth, string tip)
         {
-            var up = Render.Upcoming(trains, Gtfs.Now(), 1);
             Color bg, fg;
             string text;
-            if (up.Count > 0)
+            if (t != null)
             {
-                (bg, fg) = Render.RouteColours(up[0].RouteId);
-                text = Render.Minutes(up[0].Time, Gtfs.Now()).ToString();
+                (bg, fg) = Render.RouteColours(t.RouteId);
+                text = Render.Minutes(t.Time, Gtfs.Now()).ToString();
             }
             else
             {
@@ -306,14 +319,42 @@ namespace UptownTrains
                 }
             }
             if (n.Text != tip) n.Text = tip;
-            if (n.Visible != visible) n.Visible = visible;
+        }
+
+        /// <summary>
+        /// Which of the four icons to show and the train each one shows (6 Av next, 6 Av after, 7 Av next, 7 Av after).
+        /// The "after" icon appears when the next train is within the cutoff (-1 always, 0 never).
+        /// </summary>
+        public static (bool[] show, Train[] trains) Plan(Board data, bool showSixth, bool showSeventh, int cutoff, double now)
+        {
+            var show = new bool[4];
+            var trains = new Train[4];
+            for (int st = 0; st < 2; st++)
+            {
+                var up = Render.Upcoming(st == 0 ? data?.Sixth : data?.Seventh, now, 2);
+                bool on = st == 0 ? showSixth : showSeventh;
+                trains[st * 2] = up.Count > 0 ? up[0] : null;
+                trains[st * 2 + 1] = up.Count > 1 ? up[1] : null;
+                bool near = cutoff < 0 || (cutoff > 0 && up.Count > 0 && Render.Minutes(up[0].Time, now) <= cutoff);
+                show[st * 2] = on;
+                show[st * 2 + 1] = on && up.Count > 1 && near;
+            }
+            return (show, trains);
         }
 
         void UpdateViews()
         {
             string tip = Tooltip();
-            SetIcon(icon6, data?.Sixth, true, settings.ShowSixth, tip);
-            SetIcon(icon7, data?.Seventh, false, settings.ShowSeventh, tip);
+            var (want, trains) = Plan(data, settings.ShowSixth, settings.ShowSeventh, settings.Cutoff, Gtfs.Now());
+            for (int i = 0; i < 4; i++)
+                if (want[i] || i % 2 == 0) SetIcon(icons[i], trains[i], i < 2, tip);
+            if (!want.SequenceEqual(shown))
+            {
+                // Re-add the visible icons in a fixed order so each "train after" icon sits by its station's icon.
+                foreach (var n in icons) n.Visible = false;
+                for (int i = 0; i < icons.Length; i++) icons[i].Visible = want[i];
+                shown = want;
+            }
             if (popup != null && !popup.IsDisposed) DrawPopup();
         }
 
@@ -343,7 +384,7 @@ namespace UptownTrains
             tick.Stop();
             refresh.Stop();
             popup?.Close();
-            foreach (var n in new[] { icon6, icon7 })
+            foreach (var n in icons)
             {
                 n.Visible = false;
                 n.Dispose();

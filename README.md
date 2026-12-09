@@ -29,13 +29,15 @@ The MTA feeds send `Access-Control-Allow-Origin: *`, so the browser can load the
 - **Orange:** minutes to the next M at 57 St–6 Av.
 - **Yellow:** minutes to the next Lex/63 St train at 57 St–7 Av.
 - **0** means the train is arriving; **–** means no data yet, or no train scheduled.
+- **The train after:** when a station's next train is 5 minutes away or less, a second icon of the same colour appears beside it with the train after. You can change the cutoff (3, 5, 7 or 10 minutes, Always or Never) from the right-click menu. Windows 11 may put this extra icon in the hidden-icons area the first time; turn it on under Settings > Personalization > Taskbar > Other system tray icons.
 
 Hover over an icon for both stations' next two trains. Click one for a pop-up board, which has Screen and LED styles. Right-click for options:
 
 - Open full board
 - Refresh now
 - Pop-up style
-- Show or hide each icon
+- Show the train after
+- Show or hide each station's icons
 - Start with Windows
 - Quit
 
