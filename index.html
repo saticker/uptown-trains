@@ -155,7 +155,7 @@ function sections() {
   return [
     { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth),
       sub: (t) => clock(t.time),
-      msg: (ts) => ts[0]?.nextStopId ? `Next stop ${name(ts[0].nextStopId)}` : '' },
+      msg: (ts) => ts.length ? `Arrives ${times(ts)}` : '' },
     { title: '57 St–7 Av', routes: ['N', 'Q'], trains: upcoming(data?.seventh),
       sub: (t) => clock(t.time),
       msg: (ts) => ts.length ? `Arrives ${times(ts)}` : '' },
