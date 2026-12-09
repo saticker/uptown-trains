@@ -32,6 +32,7 @@
     font-size: 28px; text-shadow: 0 0 8px rgba(255,140,20,.8); padding: 2px 4px 10px;
     border-bottom: 3px solid #ff9a1f; box-shadow: 0 3px 6px -3px rgba(255,140,20,.6); margin-bottom: 4px; }
   .led .top .time { font-size: 22px; }
+  .led .top .via { font-size: 18px; opacity: .8; }
   .led .label { color: #bbb; font: 700 15px -apple-system, Helvetica, sans-serif; margin: 16px 4px 6px; }
   .led .board { background: #050505; border: 6px solid #2b2b2b; border-radius: 6px; padding: 10px 12px;
     box-shadow: inset 0 0 18px #000, 0 3px 0 #000;
@@ -56,6 +57,7 @@
   .screen .top { display: flex; justify-content: space-between; align-items: baseline;
     padding: 16px 18px 12px; border-bottom: 4px solid #fff; }
   .screen .top h1 { margin: 0; font-size: 22px; font-weight: 800; }
+  .screen .top .via { font-size: 17px; font-weight: 600; color: #cfcfcf; }
   .screen .top .time { font-size: 18px; font-weight: 600; color: #cfcfcf; font-variant-numeric: tabular-nums; }
   .screen .panel { background: #1e1f21; margin: 14px 12px; border-radius: 12px; overflow: hidden; }
   .screen .sign { background: #000; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
@@ -163,7 +165,7 @@ function sections() {
 const emptyText = () => data ? 'No trains scheduled right now' : (error ? 'No data' : 'Loading…');
 
 function renderLed(secs, nowClock) {
-  return `<div class="top"><span>Uptown</span><span class="time">${nowClock}</span></div>` +
+  return `<div class="top"><span>Uptown <small class="via">to Lex/63 St</small></span><span class="time">${nowClock}</span></div>` +
     secs.map((s) => `
       <div class="label">${esc(s.title)}</div>
       <div class="board">
@@ -177,7 +179,7 @@ function renderLed(secs, nowClock) {
 }
 
 function renderScreen(secs, nowClock) {
-  return `<div class="top"><h1>Uptown</h1><span class="time">${nowClock}</span></div>` +
+  return `<div class="top"><h1>Uptown <small class="via">to Lex/63 St</small></h1><span class="time">${nowClock}</span></div>` +
     secs.map((s) => {
       const routes = [...new Set([...s.routes, ...s.trains.map((t) => t.routeId)])].sort();
       return `<div class="panel">
