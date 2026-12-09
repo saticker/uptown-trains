@@ -2,8 +2,8 @@
 
 A small page that shows:
 
-- **57 St & 6 Av:** the next 2 uptown trains (stop `B10N`; currently M trains, which took over this stop from the F). Any line that stops there is shown.
-- **57 St & 7 Av:** the next 2 uptown trains that also stop at **Lexington Av/63 St** (stop `R14N`, then `B08N`). In practice these are Q trains, plus the rush-hour N trains that run up Second Ave. N, R and W trains heading to Queens are left out.
+- **57 St & 6 Av:** the next 4 uptown trains (stop `B10N`; currently M trains, which took over this stop from the F). Any line that stops there is shown.
+- **57 St & 7 Av:** the next 4 uptown trains that also stop at **Lexington Av/63 St** (stop `R14N`, then `B08N`). In practice these are Q trains, plus the rush-hour N trains that run up Second Ave. N, R and W trains heading to Queens are left out.
 
 Each train shows its route, destination, minutes away and clock time. There are two display styles, switched with the small LED / Screen control at the bottom; the choice is remembered on each device:
 
@@ -31,7 +31,7 @@ The MTA feeds send `Access-Control-Allow-Origin: *`, so the browser can load the
 - **0** means the train is arriving; **–** means no data yet, or no train scheduled.
 - **The train after:** when a station's next train is 5 minutes away or less, a second icon of the same colour appears beside it with the train after. You can change the cutoff (3, 5, 7 or 10 minutes, Always or Never) from the right-click menu. Windows 11 may put this extra icon in the hidden-icons area the first time; turn it on under Settings > Personalization > Taskbar > Other system tray icons.
 
-Hover over an icon for both stations' next two trains. Click one for a pop-up board, which has Screen and LED styles. Right-click for options:
+Hover over an icon for both stations' next two trains. Click one for a pop-up board with the next four trains at each station, which has Screen and LED styles. Right-click for options:
 
 - Open full board
 - Refresh now

@@ -237,8 +237,8 @@ namespace UptownTrains
             double now = Now();
             return new Board
             {
-                Sixth = NextTrains(bdfm, Sixth57, null, now, 5),
-                Seventh = NextTrains(nqrw, Seventh57, Lex63, now, 5),
+                Sixth = NextTrains(bdfm, Sixth57, null, now, 8),
+                Seventh = NextTrains(nqrw, Seventh57, Lex63, now, 8),
                 FetchedAt = now,
             };
         }

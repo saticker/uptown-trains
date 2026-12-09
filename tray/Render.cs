@@ -275,8 +275,8 @@ namespace UptownTrains
 
         static Section[] Sections(Board data, double now) => new[]
         {
-            new Section { Title = "57 St–6 Av", Routes = new[] { "M" }, Trains = Upcoming(data?.Sixth, now) },
-            new Section { Title = "57 St–7 Av", Routes = new[] { "N", "Q" }, Trains = Upcoming(data?.Seventh, now) },
+            new Section { Title = "57 St–6 Av", Routes = new[] { "M" }, Trains = Upcoming(data?.Sixth, now, 4) },
+            new Section { Title = "57 St–7 Av", Routes = new[] { "N", "Q" }, Trains = Upcoming(data?.Seventh, now, 4) },
         };
 
         static string Dest(Train t) =>

@@ -61,20 +61,20 @@
   .screen .top h1 { margin: 0; font-size: 22px; font-weight: 800; }
   .screen .top .via { font-size: 17px; font-weight: 600; color: #cfcfcf; }
   .screen .top .time { font-size: 18px; font-weight: 600; color: #cfcfcf; font-variant-numeric: tabular-nums; }
-  .screen .panel { background: #1e1f21; margin: 14px 12px; border-radius: 12px; overflow: hidden; }
+  .screen .panel { background: #1e1f21; margin: 12px 12px; border-radius: 12px; overflow: hidden; }
   .screen .sign { background: #000; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
   .screen .sign .st { font-weight: 800; font-size: 19px; margin-left: 2px; }
-  .screen .row { display: flex; align-items: center; gap: 14px; padding: 14px; border-top: 1px solid #2e2f31; }
+  .screen .row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid #2e2f31; }
   .screen .sign + .row { border-top: 0; }
-  .screen .bul { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-    font-weight: 800; font-size: 26px; flex: none; }
+  .screen .bul { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+    font-weight: 800; font-size: 21px; flex: none; }
   .screen .bul.s { width: 22px; height: 22px; font-size: 13px; }
   .screen .dest { flex: 1; }
-  .screen .dest b { display: block; font-size: 22px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .screen .dest b { display: block; font-size: 19px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
   .screen .dest span { font-size: 13px; color: #a9a9a9; }
   .screen .m { text-align: right; line-height: 1; flex: none; }
-  .screen .m b { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .screen .m span { display: block; font-size: 13px; color: #a9a9a9; font-weight: 600; margin-top: 2px; }
+  .screen .m b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .screen .m span { display: block; font-size: 13px; color: #a9a9a9; font-weight: 600; margin-top: 1px; }
   .screen .m.arr b { color: #ffd35c; }
   .screen .empty { color: #a9a9a9; }
   .screen footer { padding: 0 16px; }
@@ -151,7 +151,7 @@ let data = null, error = null;
 
 function sections() {
   const now = Date.now() / 1000;
-  const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 2)
+  const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 4)
     .map((t) => ({ ...t, mins: Math.max(0, Math.floor((t.time - now) / 60)) }));
   return [
     { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth) },
@@ -209,8 +209,8 @@ async function load() {
     const [bdfm, nqrw] = await Promise.all([getFeed('bdfm'), getFeed('nqrw')]);
     const now = Date.now() / 1000;
     data = {
-      sixth: nextTrains(bdfm, STOPS.SIXTH_57, { now, count: 5 }),
-      seventh: nextTrains(nqrw, STOPS.SEVENTH_57, { viaStopId: STOPS.LEX_63, now, count: 5 }),
+      sixth: nextTrains(bdfm, STOPS.SIXTH_57, { now, count: 8 }),
+      seventh: nextTrains(nqrw, STOPS.SEVENTH_57, { viaStopId: STOPS.LEX_63, now, count: 8 }),
       fetchedAt: now,
     };
     error = null;
