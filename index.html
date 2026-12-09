@@ -90,9 +90,21 @@
   </footer>
 </main>
 
+<script>
+  // If the app script fails to start (e.g. a stale cached file), say so instead of staying on "Loading…".
+  function startFailed(msg) {
+    var s = document.getElementById('status');
+    if (s && !window.appStarted) { s.className = 'err'; s.textContent = "Couldn't start (" + msg + "). Try reloading the page."; }
+  }
+  window.addEventListener('error', function (e) { startFailed(e.message || 'script error'); });
+  setTimeout(function () { startFailed('timed out'); }, 15000);
+</script>
 <script type="module">
-import { FEEDS, STOPS, decodeFeed, nextTrains, station } from './gtfs.js';
-import { STATIONS } from './stations.js';
+window.appStarted = true;
+// Versioned URLs: bump ?v= whenever gtfs.js or stations.js changes, so a browser never
+// pairs this page with a stale cached copy of them.
+import { FEEDS, STOPS, decodeFeed, nextTrains, station } from './gtfs.js?v=3';
+import { STATIONS } from './stations.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
