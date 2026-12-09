@@ -1,0 +1,56 @@
+name: Build Windows tray app
+
+on:
+  push:
+    tags: ["tray-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r tray/requirements.txt pyinstaller
+
+      - name: Get the LED font (DotGothic16, SIL Open Font License)
+        shell: bash
+        run: |
+          mkdir -p tray/fonts
+          curl -fsSL -o tray/fonts/DotGothic16-Regular.ttf https://github.com/google/fonts/raw/main/ofl/dotgothic16/DotGothic16-Regular.ttf
+          curl -fsSL -o tray/fonts/OFL.txt https://github.com/google/fonts/raw/main/ofl/dotgothic16/OFL.txt
+
+      - name: Test
+        run: |
+          python tray/test_tray.py
+          python -c "import sys; sys.path.insert(0, 'tray'); import uptown_tray, pystray; print('imports ok', pystray.Icon)"
+
+      - name: Build UptownTrains.exe
+        run: |
+          python tray/make_icon.py tray/app.ico
+          pyinstaller --noconfirm --onefile --windowed --name UptownTrains --icon tray/app.ico `
+            --paths tray --add-data "tray/fonts;fonts" --add-data "tray/stations.json;." `
+            --collect-data tzdata --hidden-import pystray._win32 tray/uptown_tray.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UptownTrains
+          path: dist/UptownTrains.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/UptownTrains.exe \
+            --title "Uptown trains for Windows ($GITHUB_REF_NAME)" \
+            --notes "Download UptownTrains.exe and run it. Two icons appear next to the clock: orange = next M at 57 St-6 Av, yellow = next Lex/63 St train at 57 St-7 Av. Hover for details, click for the board, right-click for options. Windows may warn that the app is unrecognised: choose More info, then Run anyway."
