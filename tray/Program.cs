@@ -1,0 +1,126 @@
+// Entry point. Normal start: the tray app (one copy at a time).
+// "UptownTrains.exe --selftest <folder> [--live] [--check-led-font]": checks the decoder and drawing, writes PNGs, exit code 0 = pass.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace UptownTrains
+{
+    static class Program
+    {
+        [STAThread]
+        static int Main(string[] args)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            if (args.Length > 0 && args[0] == "--selftest")
+                return SelfTest.Run(args.Length > 1 ? args[1] : ".", args.Contains("--live"), args.Contains("--check-led-font"));
+
+            using (var mutex = new Mutex(true, @"Local\UptownTrainsTray", out bool first))
+            {
+                if (!first) return 0;
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new TrayApp());
+            }
+            return 0;
+        }
+    }
+
+    static class SelfTest
+    {
+        static List<byte> Varint(ulong n)
+        {
+            var o = new List<byte>();
+            do { byte b = (byte)(n & 0x7F); n >>= 7; if (n != 0) b |= 0x80; o.Add(b); } while (n != 0);
+            return o;
+        }
+        static List<byte> Key(int f, int wt) => Varint((ulong)(f * 8 + wt));
+        static List<byte> V(int f, long n) => Key(f, 0).Concat(Varint((ulong)n)).ToList();
+        static List<byte> L(int f, IEnumerable<byte> b) { var a = b.ToList(); return Key(f, 2).Concat(Varint((ulong)a.Count)).Concat(a).ToList(); }
+        static List<byte> S(int f, string s) => L(f, Encoding.UTF8.GetBytes(s));
+        static List<byte> Stu(string stop, long t) => L(2, S(4, stop).Concat(L(2, V(2, t))).Concat(L(3, V(2, t + 30))));
+        static List<byte> TripMsg(string id, string route, params (string, long)[] stops) =>
+            L(2, S(1, id).Concat(L(3, L(1, S(1, id).Concat(S(5, route))).Concat(stops.SelectMany(x => Stu(x.Item1, x.Item2))))));
+
+        static void Check(bool ok, string what) { if (!ok) throw new Exception("Check failed: " + what); }
+
+        public static int Run(string dir, bool live, bool checkLedFont)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                long now = 1_765_000_000; // > 2^31: exercises 64-bit times
+                var bytes = L(1, S(1, "1.0").Concat(V(3, now)))
+                    .Concat(TripMsg("F1", "M", ("B10N", now + 600), ("B08N", now + 780), ("G08N", now + 2400)))
+                    .Concat(TripMsg("F2", "M", ("B10N", now + 120), ("B08N", now + 300), ("G08N", now + 2000)))
+                    .Concat(TripMsg("F0", "M", ("B10N", now - 300)))
+                    .Concat(TripMsg("Fs", "M", ("B10S", now + 60)))
+                    .Concat(TripMsg("N1", "N", ("R14N", now + 60), ("R13N", now + 200)))
+                    .Concat(TripMsg("Q1", "Q", ("R14N", now + 20), ("B08N", now + 400), ("Q05N", now + 900)))
+                    .Concat(TripMsg("N2", "N", ("R14N", now + 500), ("B08N", now + 660), ("Q05N", now + 1200)))
+                    .ToArray();
+                var feed = Gtfs.Decode(bytes);
+                Check(feed.Timestamp == now, "timestamp");
+                Check(feed.Trips.Count == 7, "trip count");
+                var sixth = Gtfs.NextTrains(feed, Gtfs.Sixth57, null, now, 2);
+                Check(string.Join(",", sixth.Select(t => t.TripId)) == "F2,F1", "6 Av trains");
+                Check(sixth[0].DestStopId == "G08N", "destination");
+                var seventh = Gtfs.NextTrains(feed, Gtfs.Seventh57, Gtfs.Lex63, now, 2);
+                Check(string.Join(",", seventh.Select(t => t.TripId)) == "Q1,N2", "7 Av trains via Lex/63");
+                Check(Gtfs.Station("Q05N") == "Q05" && Stations.Names["G08"] == "Forest Hills-71 Av", "station names");
+                Check(Render.Minutes(now + 59, now) == 0 && Render.Minutes(now + 60, now) == 1, "minutes");
+                if (checkLedFont) Check(Render.LedFontRenders(), "LED font draws letters");
+
+                var board = new Board { Sixth = sixth, Seventh = seventh, FetchedAt = now };
+                foreach (var led in new[] { false, true })
+                    using (var bmp = Render.DrawBoard(board, led, "Updated just now", now, 2f, out var link))
+                    {
+                        Check(bmp.Width == 660 && bmp.Height > 300 && link.Width > 0, "board size");
+                        bmp.Save(Path.Combine(dir, led ? "board-led.png" : "board-screen.png"), ImageFormat.Png);
+                    }
+                using (var strip = new Bitmap(5 * 40, 64))
+                {
+                    using (var g = Graphics.FromImage(strip))
+                    {
+                        g.Clear(Color.FromArgb(32, 32, 32));
+                        var icons = new[] { (Render.Orange, Color.White, "2"), (Render.Yellow, Color.Black, "0"), (Render.Orange, Color.White, "14"), (Render.Yellow, Color.Black, "–"), (Render.Grey, Color.White, "–") };
+                        for (int i = 0; i < icons.Length; i++)
+                        {
+                            using (var big = Render.TrayIcon(icons[i].Item1, icons[i].Item2, icons[i].Item3, 32))
+                                g.DrawImageUnscaled(big, 4 + i * 40, 4);
+                            using (var small = Render.TrayIcon(icons[i].Item1, icons[i].Item2, icons[i].Item3, 16))
+                                g.DrawImageUnscaled(small, 12 + i * 40, 44);
+                        }
+                    }
+                    strip.Save(Path.Combine(dir, "icons.png"), ImageFormat.Png);
+                }
+                using (var ic = Render.TrayIcon(Render.Orange, Color.White, "14", 16))
+                using (var icon = Icon.FromHandle(ic.GetHicon()))
+                    Check(icon.Width == 16, "icon handle");
+
+                if (live)
+                {
+                    var b = Gtfs.Load();
+                    Check(b.Sixth.Count + b.Seventh.Count > 0, "live trains");
+                    using (var bmp = Render.DrawBoard(b, false, "Updated just now", Gtfs.Now(), 2f, out _))
+                        bmp.Save(Path.Combine(dir, "board-live.png"), ImageFormat.Png);
+                }
+                File.WriteAllText(Path.Combine(dir, "selftest.txt"), "pass");
+                return 0;
+            }
+            catch (Exception e)
+            {
+                try { File.WriteAllText(Path.Combine(dir, "selftest.txt"), "FAIL: " + e); } catch (Exception) { }
+                Console.Error.WriteLine(e);
+                return 1;
+            }
+        }
+    }
+}

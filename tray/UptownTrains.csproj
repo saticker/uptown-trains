@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 is built into Windows 10 and 11, so nothing is bundled. -->
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <AssemblyName>UptownTrains</AssemblyName>
+    <RootNamespace>UptownTrains</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+    <Product>Uptown trains</Product>
+    <Description>Next uptown trains at 57 St-6 Av and 57 St-7 Av, in the Windows tray</Description>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/VERSION').Trim())</Version>
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- LED font (DotGothic16, SIL Open Font License), trimmed to the characters used; added by the build. -->
+    <EmbeddedResource Include="fonts/led.ttf" LogicalName="led.ttf" Condition="Exists('fonts/led.ttf')" />
+    <EmbeddedResource Include="fonts/OFL.txt" LogicalName="OFL.txt" Condition="Exists('fonts/OFL.txt')" />
+  </ItemGroup>
+</Project>

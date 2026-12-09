@@ -24,7 +24,7 @@ The MTA feeds send `Access-Control-Allow-Origin: *`, so the browser can load the
 
 ## Windows tray app
 
-`tray/` holds a small Windows app that puts two icons next to the clock:
+`tray/` holds a small Windows app, written in C# for .NET Framework 4.8 (built into Windows 10 and 11), that puts two icons next to the clock:
 
 - **Orange:** minutes to the next M at 57 St–6 Av.
 - **Yellow:** minutes to the next Lex/63 St train at 57 St–7 Av.
@@ -39,13 +39,10 @@ Hover over an icon for both stations' next two trains. Click one for a pop-up bo
 - Start with Windows
 - Quit
 
-**Install:** download `UptownTrains.exe` from the [latest release](https://github.com/saticker/uptown-trains/releases/latest) and run it. It's unsigned, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**. Settings are kept in `%APPDATA%\UptownTrains\settings.json`.
+**Install:** download `UptownTrains.exe` (under 100 KB) from the [latest release](https://github.com/saticker/uptown-trains/releases/latest) and run it; there's nothing to install. It's unsigned, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**. Settings are kept in `%APPDATA%\UptownTrains\settings.txt`.
 
-**Build:** every push to `main` that changes `tray/` makes GitHub Actions (`.github/workflows/tray.yml`) test and build the `.exe` on Windows. It then attaches the `.exe` to the release named after `tray/VERSION` (for example `tray-v1.0.0`); bump that file for a new release. It downloads the DotGothic16 LED font, released under the SIL Open Font License, during the build. To run from source on Windows:
+**Build:** every push to `main` that changes `tray/` makes GitHub Actions (`.github/workflows/tray.yml`) build and self-test the app on Windows. It then attaches the `.exe` to the release named after `tray/VERSION` (for example `tray-v2.0.0`); bump that file for a new release.
 
-```bash
-pip install -r tray/requirements.txt
-python tray/uptown_tray.py
-```
+The build downloads the DotGothic16 LED font, released under the SIL Open Font License, and trims it to the characters the app uses. To build locally, run `dotnet build tray/UptownTrains.csproj -c Release`; it works on Linux too, and without `tray/fonts/led.ttf` the LED style falls back to Consolas.
 
-`python tray/test_tray.py` checks the decoder and drawing code.
+`UptownTrains.exe --selftest <folder> [--live] [--check-led-font]` checks the decoder and drawing and writes sample images to `<folder>`.
