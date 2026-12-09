@@ -7,6 +7,9 @@ export const FEEDS = {
 };
 
 // GTFS stop IDs (N suffix = northbound / uptown platform).
+// Parent station ID: drop the N/S platform suffix.
+export const station = (stopId) => stopId?.replace(/[NS]$/, '') ?? null;
+
 export const STOPS = {
   SIXTH_57: 'B10N',   // 57 St (6 Av) — M (was F before the 2025 F/M swap)
   SEVENTH_57: 'R14N', // 57 St–7 Av — N Q R W
@@ -135,7 +138,11 @@ export function nextTrains(feed, stopId, { viaStopId = null, now = Date.now() / 
       if (!via) continue;
       viaTime = when(via);
     }
-    results.push({ routeId: trip.routeId, tripId: trip.tripId, time: t, viaTime });
+    results.push({
+      routeId: trip.routeId, tripId: trip.tripId, time: t, viaTime,
+      destStopId: trip.stops[trip.stops.length - 1].stopId,
+      nextStopId: trip.stops[i + 1]?.stopId ?? null,
+    });
   }
   results.sort((a, b) => a.time - b.time);
   return results.slice(0, count);

@@ -1,6 +1,8 @@
 // Builds a small GTFS-RT feed by hand and checks the decoder and filters.
 import assert from 'node:assert/strict';
-import { decodeFeed, nextTrains, STOPS } from './gtfs.js';
+import { decodeFeed, nextTrains, STOPS, station } from './gtfs.js';
+import { STATIONS } from './stations.js';
+assert.equal(STATIONS.B08, 'Lexington Av/63 St');
 
 // --- tiny protobuf encoder for the test ---
 const varint = (n) => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; o.push(b); } while (n); return o; };
@@ -39,6 +41,10 @@ assert.equal(feed.trips.length, 10);
 const sixth = nextTrains(feed, STOPS.SIXTH_57, { now });
 assert.deepEqual(sixth.map((t) => t.tripId), ['F2', 'F1']);
 assert.equal(sixth[0].time, now + 120);
+assert.equal(sixth[0].destStopId, 'B08N');
+assert.equal(sixth[0].nextStopId, 'B08N');
+assert.equal(sixth[1].nextStopId, 'B08N');
+assert.equal(station('B08N'), 'B08');
 
 const seventh = nextTrains(feed, STOPS.SEVENTH_57, { viaStopId: STOPS.LEX_63, now });
 assert.deepEqual(seventh.map((t) => t.tripId), ['Q1', 'N2']);
