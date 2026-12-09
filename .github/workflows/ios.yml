@@ -1,0 +1,66 @@
+name: Build iOS app
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Prepare the LED font (DotGothic16, SIL Open Font License)
+        run: |
+          pip install fonttools
+          mkdir -p fonts-src ios/Fonts
+          curl -fsSL -o fonts-src/DotGothic16-Regular.ttf https://github.com/google/fonts/raw/main/ofl/dotgothic16/DotGothic16-Regular.ttf
+          curl -fsSL -o ios/Fonts/OFL.txt https://github.com/google/fonts/raw/main/ofl/dotgothic16/OFL.txt
+          pyftsubset fonts-src/DotGothic16-Regular.ttf --unicodes="U+0020-007E,U+00B7,U+2013,U+2026,U+203A" \
+            --name-IDs='*' --name-languages='*' --name-legacy --legacy-cmap --symbol-cmap \
+            --notdef-glyph --notdef-outline --output-file=ios/Fonts/led.ttf
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Build and test in the simulator
+        run: |
+          xcodebuild -version
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
+          c.sort(key=lambda p:(p[0],p[1]["name"]))
+          print(c[-1][1]["udid"]); print(c[-1], file=sys.stderr)')
+          cd ios
+          status=0
+          xcodebuild test -project UptownTrains.xcodeproj -scheme UptownTrains \
+            -destination "id=$udid" CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || status=$?
+          grep -E "error:|warning: |Test Case|LIVE|\*\*" build.log || true
+          exit $status
+
+      - name: Publish previews and log to the ios-previews branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cp -R ios/previews/. out/ 2>/dev/null || true
+          grep -E "error:|warning: |Test Case|LIVE|\*\*" ios/build.log > out/summary.txt 2>/dev/null || true
+          tail -n 300 ios/build.log > out/build-tail.log 2>/dev/null || true
+          echo "${{ github.sha }} ${{ job.status }}" > out/STATUS
+          cd out
+          git init -q -b ios-previews
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "iOS previews for ${{ github.sha }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ios-previews

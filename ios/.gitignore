@@ -1,0 +1,7 @@
+*.xcodeproj
+previews/
+Fonts/
+build/
+DerivedData/
+App/Info.plist
+Widget/Info.plist
