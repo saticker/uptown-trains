@@ -141,6 +141,34 @@ namespace UptownTrains
                     finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key, false); }
                 }
 
+                if (checkTrayPin)
+                {
+                    // "Start with Windows" left pointing at a copy that has since moved (e.g. still in Downloads).
+                    var cu = Microsoft.Win32.Registry.CurrentUser;
+                    using (var k = cu.OpenSubKey(Autostart.RunKey))
+                        Check(k?.GetValue(Autostart.Name) == null, "no existing autostart entry on the test machine");
+                    try
+                    {
+                        using (var k = cu.CreateSubKey(Autostart.RunKey)) k.SetValue(Autostart.Name, @"""C:\Users\x\Downloads\UptownTrains.exe""");
+                        Check(!Autostart.Enabled, "a stale entry doesn't count as on");
+                        Autostart.Repair();
+                        Check(Autostart.Enabled, "a stale entry is repointed at this exe");
+                        using (var k = cu.CreateSubKey(Autostart.ApprovedKey))
+                            k.SetValue(Autostart.Name, new byte[] { 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, Microsoft.Win32.RegistryValueKind.Binary);
+                        Autostart.Repair();
+                        Check(!Autostart.Enabled, "turned off in Task Manager counts as off, and repair leaves it off");
+                        Autostart.Enabled = true;
+                        Check(Autostart.Enabled, "ticking the menu turns it back on");
+                        Autostart.Enabled = false;
+                        Check(!Autostart.Enabled, "unticking turns it off");
+                    }
+                    finally
+                    {
+                        using (var k = cu.CreateSubKey(Autostart.RunKey)) k.DeleteValue(Autostart.Name, false);
+                        using (var k = cu.CreateSubKey(Autostart.ApprovedKey)) k.DeleteValue(Autostart.Name, false);
+                    }
+                }
+
                 using (var strip = new Bitmap(5 * 40, 64))
                 {
                     using (var g = Graphics.FromImage(strip))

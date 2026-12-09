@@ -65,19 +65,36 @@ namespace UptownTrains
         }
     }
 
+    /// <summary>"Start with Windows": a per-user Run entry pointing at this exe.</summary>
     static class Autostart
     {
-        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "UptownTrains";
+        public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "UptownTrains";
+        // Where Task Manager's Startup apps tab records "Disabled".
+        public const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
+        public static string Command => "\"" + Application.ExecutablePath + "\"";
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool DeleteFile(string path);
+
+        static string Current()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue(Name) as string;
+        }
+
+        /// <summary>True if Task Manager's Startup apps tab has this entry turned off.</summary>
+        static bool DisabledInTaskManager()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(ApprovedKey))
+                return k?.GetValue(Name) is byte[] b && b.Length > 0 && (b[0] & 1) == 1; // 02 = on, 03 = off
+        }
+
+        /// <summary>On only if the entry exists, points at this copy of the exe, and isn't turned off in Task Manager.</summary>
         public static bool Enabled
         {
             get
             {
-                try
-                {
-                    using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                        return k?.GetValue(Name) != null;
-                }
+                try { return string.Equals(Current(), Command, StringComparison.OrdinalIgnoreCase) && !DisabledInTaskManager(); }
                 catch (Exception) { return false; }
             }
             set
@@ -86,13 +103,35 @@ namespace UptownTrains
                 {
                     using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                     {
-                        if (value) k.SetValue(Name, "\"" + Application.ExecutablePath + "\"");
+                        if (value) k.SetValue(Name, Command);
                         else k.DeleteValue(Name, false);
                     }
+                    using (var k = Registry.CurrentUser.OpenSubKey(ApprovedKey, true)) k?.DeleteValue(Name, false); // clears "Disabled"
+                    if (value) Unblock();
                 }
                 catch (Exception) { }
             }
         }
+
+        /// <summary>
+        /// At start-up: if "Start with Windows" was turned on for a copy of the exe that has since moved or been
+        /// renamed, point it at this one (an entry turned off in Task Manager is left off).
+        /// </summary>
+        public static void Repair()
+        {
+            try
+            {
+                string cur = Current();
+                if (cur == null) return;
+                if (!string.Equals(cur, Command, StringComparison.OrdinalIgnoreCase))
+                    using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) k.SetValue(Name, Command);
+                Unblock();
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Drops the "downloaded from the internet" mark, which can stop Windows launching the exe silently at sign-in.</summary>
+        static void Unblock() => DeleteFile(Application.ExecutablePath + ":Zone.Identifier");
     }
 
     /// <summary>
@@ -216,6 +255,7 @@ namespace UptownTrains
         public TrayApp()
         {
             ui.CreateControl();
+            Autostart.Repair();
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = Math.Max(1f, g.DpiX / 96f);
             BuildMenu();
             icons = new[] { MakeIcon(), MakeIcon(), MakeIcon(), MakeIcon() };
