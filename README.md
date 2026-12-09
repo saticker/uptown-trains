@@ -41,7 +41,7 @@ Hover over an icon for both stations' next two trains. Click one for a pop-up bo
 
 **Install:** download `UptownTrains.exe` from the [latest release](https://github.com/saticker/uptown-trains/releases/latest) and run it. It's unsigned, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**. Settings are kept in `%APPDATA%\UptownTrains\settings.json`.
 
-**Build:** pushing a tag named `tray-v*` makes GitHub Actions (`.github/workflows/tray.yml`) test and build the `.exe` on Windows, then attach it to a release. It downloads the DotGothic16 LED font, released under the SIL Open Font License, during the build. To run from source on Windows:
+**Build:** every push to `main` that changes `tray/` makes GitHub Actions (`.github/workflows/tray.yml`) test and build the `.exe` on Windows. It then attaches the `.exe` to the release named after `tray/VERSION` (for example `tray-v1.0.0`); bump that file for a new release. It downloads the DotGothic16 LED font, released under the SIL Open Font License, during the build. To run from source on Windows:
 
 ```bash
 pip install -r tray/requirements.txt
