@@ -1,9 +1,10 @@
 name: Build Windows tray app
+# Builds both tray apps from tray/: UptownTrains.exe (57 St) and UptownTrains42.exe (42 St, tray42/).
 
 on:
   push:
     branches: [main]
-    paths: ["tray/**", ".github/workflows/tray.yml"]
+    paths: ["tray/**", "tray42/**", ".github/workflows/tray.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,39 +32,49 @@ jobs:
             --name-IDs='*' --name-languages='*' --name-legacy --legacy-cmap --symbol-cmap \
             --notdef-glyph --notdef-outline --output-file=tray/fonts/led.ttf
           python tray/make_icon.py tray/app.ico
+          python tray/make_icon.py tray42/app.ico 42
 
       - name: Build
-        run: dotnet build tray/UptownTrains.csproj -c Release -nologo
+        run: |
+          dotnet build tray/UptownTrains.csproj -c Release -nologo
+          dotnet build tray42/UptownTrains42.csproj -c Release -nologo
 
       - name: Self-test on Windows (decoder, drawing, LED font, live feed)
         shell: pwsh
         run: |
-          $out = Join-Path $pwd "selftest"
-          $p = Start-Process -FilePath "tray\bin\Release\UptownTrains.exe" -ArgumentList "--selftest", "`"$out`"", "--live", "--check-led-font", "--check-tray-pin" -Wait -PassThru
-          Get-Content (Join-Path $out "selftest.txt")
-          Get-Item "tray\bin\Release\UptownTrains.exe" | Select-Object Name, Length
-          if ($p.ExitCode -ne 0) { throw "Self-test failed ($($p.ExitCode))" }
+          foreach ($exe in "tray\bin\Release\UptownTrains.exe", "tray42\bin\Release\UptownTrains42.exe") {
+            $out = Join-Path $pwd ("selftest\" + [IO.Path]::GetFileNameWithoutExtension($exe))
+            $p = Start-Process -FilePath $exe -ArgumentList "--selftest", "`"$out`"", "--live", "--check-led-font", "--check-tray-pin" -Wait -PassThru
+            Get-Content (Join-Path $out "selftest.txt")
+            Get-Item $exe | Select-Object Name, Length
+            if ($p.ExitCode -ne 0) { throw "Self-test failed for $exe ($($p.ExitCode))" }
+          }
 
       - uses: actions/upload-artifact@v4
         with:
           name: UptownTrains
           path: |
             tray/bin/Release/UptownTrains.exe
+            tray42/bin/Release/UptownTrains42.exe
             selftest/
 
-      - name: Publish release (tag tray-v<tray/VERSION>)
+      - name: Publish releases (tags tray-v<VERSION> and tray42-v<VERSION>)
         if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="tray-v$(tr -d '[:space:]' < tray/VERSION)"
+          ver="$(tr -d '[:space:]' < tray/VERSION)"
           cp tray/fonts/OFL.txt LED-font-license-OFL.txt
-          files="tray/bin/Release/UptownTrains.exe LED-font-license-OFL.txt"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" $files --clobber
-          else
-            gh release create "$tag" $files --target "$GITHUB_SHA" \
-              --title "Uptown trains for Windows ($tag)" \
-              --notes "Download UptownTrains.exe and run it (Windows 10 or 11; nothing to install). Two icons appear next to the clock: orange = next M at 57 St-6 Av, yellow = next Lex/63 St train at 57 St-7 Av. Hover for details, click for the board, right-click for options. Windows may warn that the app is unrecognised: choose More info, then Run anyway. The LED lettering uses the DotGothic16 font under the SIL Open Font License (attached)."
-          fi
+          publish() { # tag, exe, title, notes
+            if gh release view "$1" >/dev/null 2>&1; then
+              gh release upload "$1" "$2" LED-font-license-OFL.txt --clobber
+            else
+              gh release create "$1" "$2" LED-font-license-OFL.txt --target "$GITHUB_SHA" --title "$3" --notes "$4"
+            fi
+          }
+          common="Hover for details, click for the board, right-click for options. Windows may warn that the app is unrecognised: choose More info, then Run anyway. The LED lettering uses the DotGothic16 font under the SIL Open Font License (attached)."
+          publish "tray-v$ver" tray/bin/Release/UptownTrains.exe "Uptown trains for Windows (tray-v$ver)" \
+            "Download UptownTrains.exe and run it (Windows 10 or 11; nothing to install). Icons appear next to the clock: orange = next M at 57 St-6 Av, yellow = next Lex/63 St train at 57 St-7 Av. $common"
+          publish "tray42-v$ver" tray42/bin/Release/UptownTrains42.exe "Uptown trains-42 for Windows (tray42-v$ver)" \
+            "Download UptownTrains42.exe and run it (Windows 10 or 11; nothing to install). It can run alongside the original. Icons appear next to the clock: orange = next Lex/63 St train at 42 St-Bryant Pk, yellow = next Lex/63 St train at Times Sq-42 St. $common"

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Uptown Trains-42: uptown trains to Lex/63 St from 42 St-Bryant Park and Times Sq-42 St. The board itself is board.js and board.css, shared with the other version. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Uptown 42">
+<title>Uptown trains-42</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../board.css?v=4">
+</head>
+<body class="screen">
+<main>
+  <div id="board"></div>
+  <footer>
+    <span id="status">Loading…</span>
+    <div class="toggle" role="group" aria-label="Display style">
+      <button type="button" data-style="led" aria-pressed="false">LED</button>
+      <button type="button" data-style="screen" aria-pressed="true">Screen</button>
+    </div>
+  </footer>
+</main>
+
+<script>
+  // If the app script fails to start (e.g. a stale cached file), say so instead of staying on "Loading…".
+  function startFailed(msg) {
+    var s = document.getElementById('status');
+    if (s && !window.appStarted) { s.className = 'err'; s.textContent = "Couldn't start (" + msg + "). Try reloading the page."; }
+  }
+  window.addEventListener('error', function (e) { startFailed(e.message || 'script error'); });
+  setTimeout(function () { startFailed('timed out'); }, 15000);
+</script>
+<script type="module">
+import { start } from '../board.js?v=4';
+start({
+  stations: [
+    { title: '42 St–Bryant Pk', routes: ['M'], feed: 'bdfm', stop: 'D16N', via: 'B08N' },  // M (and any F via 63 St) to Lex/63 St
+    { title: 'Times Sq–42 St', routes: ['Q'], feed: 'nqrw', stop: 'R16N', via: 'B08N' },   // Q to Lex/63 St
+  ],
+});
+</script>
+</body>
+</html>

@@ -92,7 +92,7 @@ namespace UptownTrains
                     // Loading from a file is the most reliable way to use a private font; fall back to memory.
                     try
                     {
-                        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UptownTrains");
+                        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Variant.Id);
                         string file = Path.Combine(dir, "led-" + bytes.Length + ".ttf");
                         Directory.CreateDirectory(dir);
                         if (!File.Exists(file) || new FileInfo(file).Length != bytes.Length) File.WriteAllBytes(file, bytes);
@@ -275,8 +275,8 @@ namespace UptownTrains
 
         static Section[] Sections(Board data, double now) => new[]
         {
-            new Section { Title = "57 St–6 Av", Routes = new[] { "M" }, Trains = Upcoming(data?.Sixth, now, 4) },
-            new Section { Title = "57 St–7 Av", Routes = new[] { "N", "Q" }, Trains = Upcoming(data?.Seventh, now, 4) },
+            new Section { Title = Variant.First.Title, Routes = Variant.First.Routes, Trains = Upcoming(data?.Sixth, now, 4) },
+            new Section { Title = Variant.Second.Title, Routes = Variant.Second.Routes, Trains = Upcoming(data?.Seventh, now, 4) },
         };
 
         static string Dest(Train t) =>

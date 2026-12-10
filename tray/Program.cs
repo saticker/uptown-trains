@@ -22,7 +22,7 @@ namespace UptownTrains
             if (args.Length > 0 && args[0] == "--selftest")
                 return SelfTest.Run(args.Length > 1 ? args[1] : ".", args.Contains("--live"), args.Contains("--check-led-font"), args.Contains("--check-tray-pin"));
 
-            using (var mutex = new Mutex(true, @"Local\UptownTrainsTray", out bool first))
+            using (var mutex = new Mutex(true, @"Local\" + Variant.Id + "Tray", out bool first))
             {
                 if (!first) return 0;
                 Application.EnableVisualStyles();

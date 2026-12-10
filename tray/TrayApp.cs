@@ -21,7 +21,7 @@ namespace UptownTrains
         public HashSet<string> Pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // tray entries already pinned once
 
         static string PathName => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UptownTrains", "settings.txt");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Variant.Id, "settings.txt");
 
         public static Settings Load()
         {
@@ -68,7 +68,7 @@ namespace UptownTrains
     /// <summary>"Start with Windows": a per-user Run entry pointing at this exe.</summary>
     static class Autostart
     {
-        public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "UptownTrains";
+        public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = Variant.Id;
         // Where Task Manager's Startup apps tab records "Disabled".
         public const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
@@ -232,7 +232,7 @@ namespace UptownTrains
 
     public sealed class TrayApp : ApplicationContext
     {
-        public const string BoardUrl = "https://saticker.github.io/uptown-trains/";
+        public const string BoardUrl = Variant.BoardUrl;
         public static float Scale = 1f;
 
         readonly Settings settings = Settings.Load();
@@ -279,7 +279,7 @@ namespace UptownTrains
 
         NotifyIcon MakeIcon()
         {
-            var n = new NotifyIcon { ContextMenuStrip = menu, Text = "Uptown trains" };
+            var n = new NotifyIcon { ContextMenuStrip = menu, Text = Variant.AppName };
             n.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) TogglePopup(); };
             return n;
         }
@@ -294,8 +294,8 @@ namespace UptownTrains
             styleLed = new ToolStripMenuItem("LED", null, (s, e) => SetStyle("led"));
             style.DropDownItems.AddRange(new ToolStripItem[] { styleScreen, styleLed });
             menu.Items.Add(style);
-            show6 = new ToolStripMenuItem("Show 6 Av icons", null, (s, e) => { settings.ShowSixth = !settings.ShowSixth; settings.Save(); UpdateViews(); });
-            show7 = new ToolStripMenuItem("Show 7 Av icons", null, (s, e) => { settings.ShowSeventh = !settings.ShowSeventh; settings.Save(); UpdateViews(); });
+            show6 = new ToolStripMenuItem("Show " + Variant.First.Short + " icons", null, (s, e) => { settings.ShowSixth = !settings.ShowSixth; settings.Save(); UpdateViews(); });
+            show7 = new ToolStripMenuItem("Show " + Variant.Second.Short + " icons", null, (s, e) => { settings.ShowSeventh = !settings.ShowSeventh; settings.Save(); UpdateViews(); });
             autostart = new ToolStripMenuItem("Start with Windows", null, (s, e) => Autostart.Enabled = !Autostart.Enabled);
             var after = new ToolStripMenuItem("Show the train after");
             foreach (var (label, value) in new[] { ("When the next is within 3 min", 3), ("When the next is within 5 min", 5),
@@ -367,7 +367,7 @@ namespace UptownTrains
 
         string Tooltip()
         {
-            if (data == null) return error != null ? "Uptown trains: couldn't update" : "Uptown trains: loading…";
+            if (data == null) return Variant.AppName + (error != null ? ": couldn't update" : ": loading…");
             double now = Gtfs.Now();
             string Line(string name, List<Train> trains)
             {
@@ -381,7 +381,7 @@ namespace UptownTrains
                 }
                 return name + ": " + string.Join(", ", parts) + " min";
             }
-            string tip = Line("6 Av", data.Sixth) + "\n" + Line("7 Av", data.Seventh);
+            string tip = Line(Variant.First.Short, data.Sixth) + "\n" + Line(Variant.Second.Short, data.Seventh);
             return tip.Length > 63 ? tip.Substring(0, 63) : tip; // NotifyIcon limit on .NET Framework
         }
 

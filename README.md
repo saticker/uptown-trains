@@ -10,6 +10,12 @@ Each train shows its route, destination, minutes away and clock time. There are 
 - **LED:** amber dot-matrix boards, like the older platform countdown clocks.
 - **Screen:** white text and coloured route bullets on dark panels, like the newer platform screens.
 
+## Uptown Trains-42
+
+A second version of the board, for **42 St–Bryant Pk** (stop `D16N`) and **Times Sq–42 St** (stop `R16N`), at `/42/` (`42/index.html`). Both stations show only trains that go on to stop at Lexington Av/63 St (`B08N`): the M (and any F running via 63 St) from Bryant Park, and the Q from Times Square. It has its own Home Screen name ("Uptown 42") and icon.
+
+Both pages are thin shells over the shared `board.js` and `board.css`; each passes its two stations to `start()`. The Windows tray app has a 42 version too, `UptownTrains42.exe` (see below).
+
 Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key.
 
 ## Run it
@@ -23,6 +29,8 @@ The MTA feeds send `Access-Control-Allow-Origin: *`, so the browser can load the
 `node gtfs.test.js` checks the decoder and the filters against a hand-built feed.
 
 ## Windows tray app
+
+There are two builds of the same code (`tray/Variant.cs` holds what differs): `UptownTrains.exe` for 57 St (`tray/UptownTrains.csproj`, releases `tray-v…`) and `UptownTrains42.exe` for 42 St (`tray42/UptownTrains42.csproj`, releases `tray42-v…`). They keep separate settings and startup entries, so both can run at once.
 
 `tray/` holds a small Windows app, written in C# for .NET Framework 4.8 (built into Windows 10 and 11), that puts two icons next to the clock:
 

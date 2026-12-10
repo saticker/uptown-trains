@@ -36,6 +36,7 @@ namespace UptownTrains
 
     public sealed class Board
     {
+        // Sixth = the first (orange, 6 Av line) station, Seventh = the second (yellow, Broadway line) one.
         public List<Train> Sixth = new List<Train>(), Seventh = new List<Train>();
         public double FetchedAt;
     }
@@ -232,13 +233,14 @@ namespace UptownTrains
         /// <summary>Downloads both feeds and picks the trains for each station.</summary>
         public static Board Load()
         {
-            var bdfm = Decode(Download(BdfmUrl));
-            var nqrw = Decode(Download(NqrwUrl));
+            var feeds = new Dictionary<string, Feed>();
+            foreach (var st in new[] { Variant.First, Variant.Second })
+                if (!feeds.ContainsKey(st.Feed)) feeds[st.Feed] = Decode(Download(st.Feed == "bdfm" ? BdfmUrl : NqrwUrl));
             double now = Now();
             return new Board
             {
-                Sixth = NextTrains(bdfm, Sixth57, null, now, 8),
-                Seventh = NextTrains(nqrw, Seventh57, Lex63, now, 8),
+                Sixth = NextTrains(feeds[Variant.First.Feed], Variant.First.Stop, Variant.First.Via, now, 8),
+                Seventh = NextTrains(feeds[Variant.Second.Feed], Variant.Second.Stop, Variant.Second.Via, now, 8),
                 FetchedAt = now,
             };
         }

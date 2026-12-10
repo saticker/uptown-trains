@@ -9,7 +9,8 @@ import { FEEDS } from './gtfs.js';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const PORT = process.env.PORT || 8080;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
@@ -20,7 +21,7 @@ http.createServer(async (req, res) => {
       res.writeHead(upstream.status, { 'Content-Type': 'application/x-protobuf', 'Cache-Control': 'no-store' });
       return res.end(Buffer.from(await upstream.arrayBuffer()));
     }
-    const file = normalize(join(dir, path === '/' ? 'index.html' : path));
+    const file = normalize(join(dir, path.endsWith('/') ? path + 'index.html' : path));
     if (!file.startsWith(dir)) throw Object.assign(new Error(), { code: 'ENOENT' });
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });

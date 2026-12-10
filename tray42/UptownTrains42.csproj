@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Uptown Trains-42": the tray app for 42 St-Bryant Pk and Times Sq-42 St, built from ../tray's code
+       with STATION42 defined (see ../tray/Variant.cs). Shares ../tray/VERSION. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <AssemblyName>UptownTrains42</AssemblyName>
+    <RootNamespace>UptownTrains</RootNamespace>
+    <DefineConstants>$(DefineConstants);STATION42</DefineConstants>
+    <ApplicationManifest>../tray/app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('app.ico')">app.ico</ApplicationIcon>
+    <Product>Uptown trains-42</Product>
+    <Description>Next uptown trains to Lex/63 St at 42 St-Bryant Pk and Times Sq-42 St, in the Windows tray</Description>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../tray/VERSION').Trim())</Version>
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tray/*.cs" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../tray/fonts/led.ttf" LogicalName="led.ttf" Condition="Exists('../tray/fonts/led.ttf')" />
+    <EmbeddedResource Include="../tray/fonts/OFL.txt" LogicalName="OFL.txt" Condition="Exists('../tray/fonts/OFL.txt')" />
+  </ItemGroup>
+</Project>

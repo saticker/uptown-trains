@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Uptown trains from 57 St. The board itself is board.js and board.css, shared with the other version. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d0d0d">
@@ -8,79 +9,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Uptown">
 <title>Uptown trains</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; min-width: 0; }
-  html, body { margin: 0; min-height: 100%; }
-  main { max-width: 520px; margin: 0 auto; padding: 16px 12px 28px; }
-  .empty { padding: 12px 14px; opacity: .7; }
-
-  /* ---------- footer: status + style toggle (shared) ---------- */
-  footer { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    margin-top: 18px; padding: 0 4px; font: 12px/1.3 Inter, -apple-system, Helvetica, sans-serif; color: #777; }
-  footer .err { color: #e5534b; }
-  .toggle { display: flex; border: 1px solid #333; border-radius: 999px; padding: 2px; opacity: .65; flex: none; }
-  .toggle:hover, .toggle:focus-within { opacity: 1; }
-  .toggle button { font: inherit; color: #999; background: none; border: 0; border-radius: 999px;
-    padding: 6px 12px; min-height: 32px; cursor: pointer; }
-  .toggle button[aria-pressed="true"] { background: #2a2a2a; color: #eee; }
-  .toggle button:focus-visible { outline: 2px solid #888; outline-offset: 1px; }
-
-  /* ---------- Style A: LED countdown clock ---------- */
-  body.led { background: #1a1a1a; font-family: 'DotGothic16', monospace; }
-  .led .top { display: flex; justify-content: space-between; align-items: baseline; color: #ff9a1f;
-    font-size: 28px; text-shadow: 0 0 8px rgba(255,140,20,.8); padding: 2px 4px 10px;
-    border-bottom: 3px solid #ff9a1f; box-shadow: 0 3px 6px -3px rgba(255,140,20,.6); margin-bottom: 4px; }
-  .led .top .time { font-size: 22px; }
-  .led .top .via { font-size: 18px; opacity: .8; }
-  .led .label { color: #bbb; font: 700 15px -apple-system, Helvetica, sans-serif; margin: 16px 4px 6px; }
-  .led .board { background: #050505; border: 6px solid #2b2b2b; border-radius: 6px; padding: 10px 12px;
-    box-shadow: inset 0 0 18px #000, 0 3px 0 #000;
-    background-image: radial-gradient(#141414 1px, transparent 1.2px); background-size: 4px 4px; }
-  .led .row { display: flex; align-items: center; gap: 8px; color: #ff9a1f; font-size: 21px; line-height: 1.5;
-    text-shadow: 0 0 6px rgba(255,140,20,.75); }
-  .led .bul { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none;
-    border: 2px solid #ff9a1f; border-radius: 50%; font-size: 15px; box-shadow: 0 0 6px rgba(255,140,20,.6); }
-  .led .dest { flex: 1; white-space: nowrap; overflow: hidden; }
-  .led .dest::after { content: ' ..........................................................'; color: #7a4a10; text-shadow: none; }
-  .led .min { white-space: nowrap; flex: none; }
-  .led .now { animation: blink 1s steps(1) infinite; }
-  .led .empty { color: #ff9a1f; padding: 4px 0; }
-  @keyframes blink { 50% { opacity: .25; } }
-  @media (prefers-reduced-motion: reduce) { .led .now { animation: none; } }
-
-  /* ---------- Style B: platform screen ---------- */
-  body.screen { background: #0d0d0d; color: #fff; font-family: Inter, Helvetica, Arial, sans-serif; }
-  .screen main { padding: 0 0 28px; }
-  .screen .top { display: flex; justify-content: space-between; align-items: baseline;
-    padding: 16px 18px 12px; border-bottom: 4px solid #fff; }
-  .screen .top h1 { margin: 0; font-size: 22px; font-weight: 800; }
-  .screen .top .via { font-size: 17px; font-weight: 600; color: #cfcfcf; }
-  .screen .top .time { font-size: 18px; font-weight: 600; color: #cfcfcf; font-variant-numeric: tabular-nums; }
-  .screen .panel { background: #1e1f21; margin: 12px 12px; border-radius: 12px; overflow: hidden; }
-  .screen .sign { background: #000; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
-  .screen .sign .st { font-weight: 800; font-size: 19px; margin-left: 2px; }
-  .screen .row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid #2e2f31; }
-  .screen .sign + .row { border-top: 0; }
-  .screen .bul { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-    font-weight: 800; font-size: 21px; flex: none; }
-  .screen .bul.s { width: 22px; height: 22px; font-size: 13px; }
-  .screen .dest { flex: 1; }
-  .screen .dest b { display: block; font-size: 19px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-  .screen .dest span { font-size: 13px; color: #a9a9a9; }
-  .screen .m { text-align: right; line-height: 1; flex: none; }
-  .screen .m b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .screen .m span { display: block; font-size: 13px; color: #a9a9a9; font-weight: 600; margin-top: 1px; }
-  .screen .m.arr b { color: #ffd35c; }
-  .screen .empty { color: #a9a9a9; }
-  .screen footer { padding: 0 16px; }
-  .c-o { background: #ff6319; color: #fff; } .c-y { background: #fccc0a; color: #000; }
-  .c-b { background: #0039a6; color: #fff; } .c-g { background: #808183; color: #fff; }
-</style>
+<link rel="stylesheet" href="./board.css?v=4">
 </head>
 <body class="screen">
 <main>
@@ -104,127 +38,13 @@
   setTimeout(function () { startFailed('timed out'); }, 15000);
 </script>
 <script type="module">
-window.appStarted = true;
-// Versioned URLs: bump ?v= whenever gtfs.js or stations.js changes, so a browser never
-// pairs this page with a stale cached copy of them.
-import { FEEDS, STOPS, decodeFeed, nextTrains, station } from './gtfs.js?v=3';
-import { STATIONS } from './stations.js?v=3';
-
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const clock = (t) => new Date(t * 1000).toLocaleTimeString('en-US',
-  { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-const name = (stopId) => STATIONS[station(stopId)] ?? 'Uptown';
-const colour = (r = '') => 'BDFM'.includes(r) ? 'c-o' : 'NQRW'.includes(r) ? 'c-y' : 'ACE'.includes(r) ? 'c-b' : 'c-g';
-
-// ---- style toggle (remembered on this device) ----
-let style = 'screen';
-try { style = localStorage.getItem('uptown-style') || style; } catch {}
-function setStyle(s) {
-  style = s === 'led' ? 'led' : 'screen';
-  document.body.className = style;
-  document.querySelector('meta[name=theme-color]').content = style === 'led' ? '#1a1a1a' : '#0d0d0d';
-  for (const b of document.querySelectorAll('.toggle button')) b.setAttribute('aria-pressed', b.dataset.style === style);
-  try { localStorage.setItem('uptown-style', style); } catch {}
-  render();
-}
-document.querySelector('.toggle').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (b) setStyle(b.dataset.style);
+import { start } from './board.js?v=4';
+start({
+  stations: [
+    { title: '57 St–6 Av', routes: ['M'], feed: 'bdfm', stop: 'B10N' },                     // M
+    { title: '57 St–7 Av', routes: ['N', 'Q'], feed: 'nqrw', stop: 'R14N', via: 'B08N' },   // Q (and rush-hour N) to Lex/63 St
+  ],
 });
-
-// ---- data ----
-async function getFeed(feed) {
-  // Direct from the MTA (it allows browser requests); fall back to server.js's proxy if that fails.
-  let lastErr;
-  for (const url of [FEEDS[feed], `./feed/${feed}`]) {
-    try {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`${res.status} from ${url}`);
-      return decodeFeed(await res.arrayBuffer());
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
-}
-
-// A few extra trains are kept so the board stays full as trains leave between downloads.
-let data = null, error = null;
-
-function sections() {
-  const now = Date.now() / 1000;
-  const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 4)
-    .map((t) => ({ ...t, mins: Math.max(0, Math.floor((t.time - now) / 60)) }));
-  return [
-    { title: '57 St–6 Av', routes: ['M'], trains: upcoming(data?.sixth) },
-    { title: '57 St–7 Av', routes: ['N', 'Q'], trains: upcoming(data?.seventh) },
-  ];
-}
-
-const emptyText = () => data ? 'No trains scheduled right now' : (error ? 'No data' : 'Loading…');
-
-function renderLed(secs, nowClock) {
-  return `<div class="top"><span>Uptown <small class="via">to Lex/63 St</small></span><span class="time">${nowClock}</span></div>` +
-    secs.map((s) => `
-      <div class="label">${esc(s.title)}</div>
-      <div class="board">
-        ${s.trains.length ? s.trains.map((t, i) => `
-          <div class="row">${i + 1}. <span class="bul">${esc(t.routeId)}</span>
-            <span class="dest">${esc(name(t.destStopId))}</span>
-            <span class="min${t.mins === 0 ? ' now' : ''}">${t.mins === 0 ? 'Now' : `${t.mins} min`}</span></div>`).join('')
-          : `<div class="empty">${emptyText()}</div>`}
-      </div>`).join('');
-}
-
-function renderScreen(secs, nowClock) {
-  return `<div class="top"><h1>Uptown <small class="via">to Lex/63 St</small></h1><span class="time">${nowClock}</span></div>` +
-    secs.map((s) => {
-      const routes = [...new Set([...s.routes, ...s.trains.map((t) => t.routeId)])].sort();
-      return `<div class="panel">
-        <div class="sign">${routes.map((r) => `<span class="bul s ${colour(r)}">${esc(r)}</span>`).join('')}
-          <span class="st">${esc(s.title)}</span></div>
-        ${s.trains.length ? s.trains.map((t) => `
-          <div class="row"><div class="bul ${colour(t.routeId)}">${esc(t.routeId)}</div>
-            <div class="dest"><b>${esc(name(t.destStopId))}</b><span>${esc(clock(t.time))}</span></div>
-            ${t.mins === 0 ? '<div class="m arr"><b>Now</b><span>Arriving</span></div>'
-                           : `<div class="m"><b>${t.mins}</b><span>min</span></div>`}</div>`).join('')
-          : `<div class="row empty">${emptyText()}</div>`}
-      </div>`;
-    }).join('');
-}
-
-function render() {
-  $('board').innerHTML = (style === 'led' ? renderLed : renderScreen)(sections(), clock(Date.now() / 1000));
-  const status = $('status');
-  if (error) {
-    status.className = 'err';
-    status.textContent = `Couldn't update (${error})`;
-  } else if (data) {
-    const age = Math.round(Date.now() / 1000 - data.fetchedAt);
-    status.className = '';
-    status.textContent = `Updated ${age < 5 ? 'just now' : `${age} s ago`}`;
-  }
-}
-
-async function load() {
-  try {
-    const [bdfm, nqrw] = await Promise.all([getFeed('bdfm'), getFeed('nqrw')]);
-    const now = Date.now() / 1000;
-    data = {
-      sixth: nextTrains(bdfm, STOPS.SIXTH_57, { now, count: 8 }),
-      seventh: nextTrains(nqrw, STOPS.SEVENTH_57, { viaStopId: STOPS.LEX_63, now, count: 8 }),
-      fetchedAt: now,
-    };
-    error = null;
-  } catch (e) {
-    error = e.message;
-  }
-  render();
-}
-
-setStyle(style);
-load();
-setInterval(load, 30000);  // fresh predictions every 30 s
-setInterval(render, 5000); // keep the countdown and clock ticking
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 </script>
 </body>
 </html>
