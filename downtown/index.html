@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Downtown trains: the next downtown trains from Lexington Av/63 St (M, Q and any N or F). The board itself is board.js and board.css, shared with the other version. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Downtown">
+<title>Downtown trains</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../board.css?v=5">
+</head>
+<body class="screen">
+<main>
+  <div id="board"></div>
+  <footer>
+    <span id="status">Loading…</span>
+    <div class="toggle" role="group" aria-label="Display style">
+      <button type="button" data-style="led" aria-pressed="false">LED</button>
+      <button type="button" data-style="screen" aria-pressed="true">Screen</button>
+    </div>
+  </footer>
+</main>
+
+<script>
+  // If the app script fails to start (e.g. a stale cached file), say so instead of staying on "Loading…".
+  function startFailed(msg) {
+    var s = document.getElementById('status');
+    if (s && !window.appStarted) { s.className = 'err'; s.textContent = "Couldn't start (" + msg + "). Try reloading the page."; }
+  }
+  window.addEventListener('error', function (e) { startFailed(e.message || 'script error'); });
+  setTimeout(function () { startFailed('timed out'); }, 15000);
+</script>
+<script type="module">
+import { start } from '../board.js?v=6';
+start({
+  heading: 'Downtown',
+  sub: 'from Lex/63 St',
+  show: 6, // one station, so room for more trains
+  stations: [
+    // Both feeds: the M (and any F) and the Q (and any N) all stop here.
+    { title: 'Lexington Av/63 St', routes: ['M', 'Q'], feed: ['bdfm', 'nqrw'], stop: 'B08S' },
+  ],
+});
+</script>
+</body>
+</html>

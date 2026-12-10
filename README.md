@@ -14,7 +14,11 @@ Each train shows its route, destination, minutes away and clock time. There are 
 
 A second version of the board, for **42 St–Bryant Pk** (stop `D16N`) and **Times Sq–42 St** (stop `R16N`), at `/42/` (`42/index.html`). Both stations show only trains that go on to stop at Lexington Av/63 St (`B08N`): the M (and any F running via 63 St) from Bryant Park, and the Q from Times Square. It has its own Home Screen name ("Uptown 42") and icon.
 
-Both pages are thin shells over the shared `board.js` and `board.css`; each passes its two stations to `start()`. The Windows tray app has a 42 version too, `UptownTrains42.exe` (see below).
+## Downtown trains
+
+A web-only board at `/downtown/` (`downtown/index.html`): the next 6 downtown trains from **Lexington Av/63 St** (stop `B08S`), merging both feeds, so it shows the M (and any F) and the Q (and any N). Home Screen name "Downtown", with a down-arrow icon.
+
+All the pages are thin shells over the shared `board.js` and `board.css`; each passes its stations (and, for Downtown, its heading and train count) to `start()`. The Windows tray app has a 42 version too, `UptownTrains42.exe` (see below).
 
 Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key.
 

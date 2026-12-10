@@ -4,15 +4,27 @@
 import { FEEDS, decodeFeed, nextTrains, station } from './gtfs.js?v=3';
 import { STATIONS } from './stations.js?v=3';
 
-/** cfg.stations: [{ title, routes, feed: 'bdfm' | 'nqrw', stop, via? }] — trains at `stop`, only those later calling at `via`. */
+/**
+ * cfg.stations: [{ title, routes, feed, stop, via? }]: trains at `stop`, only those later calling at `via`.
+ *   feed is 'bdfm', 'nqrw', or a list of both (trains from each are merged).
+ * cfg.heading / cfg.sub: the header ("Uptown" / "to Lex/63 St" by default; sub: null for none).
+ * cfg.show: trains shown per station (default 4).
+ */
 export function start(cfg) {
+  const heading = cfg.heading ?? 'Uptown';
+  const sub = cfg.sub === undefined ? 'to Lex/63 St' : cfg.sub;
+  const show = cfg.show ?? 4;
+  const feedsOf = (s) => [].concat(s.feed);
+  const header = (tag) => `<${tag}>${esc(heading)}${sub ? ` <small class="via">${esc(sub)}</small>` : ''}</${tag}>`;
   window.appStarted = true;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const clock = (t) => new Date(t * 1000).toLocaleTimeString('en-US',
     { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-  const name = (stopId) => STATIONS[station(stopId)] ?? 'Uptown';
+  // Platform-sign short forms for destinations too long for a phone row.
+  const SHORT = { D43: 'Coney Island', M01: 'Middle Village' };
+  const name = (stopId) => SHORT[station(stopId)] ?? STATIONS[station(stopId)] ?? heading;
   const colour = (r = '') => 'BDFM'.includes(r) ? 'c-o' : 'NQRW'.includes(r) ? 'c-y' : 'ACE'.includes(r) ? 'c-b' : 'c-g';
 
   // ---- style toggle (remembered on this device) ----
@@ -49,7 +61,7 @@ export function start(cfg) {
 
   function sections() {
     const now = Date.now() / 1000;
-    const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, 4)
+    const upcoming = (list) => (list ?? []).filter((t) => t.time >= now - 30).slice(0, show)
       .map((t) => ({ ...t, mins: Math.max(0, Math.floor((t.time - now) / 60)) }));
     return cfg.stations.map((s, i) => ({ title: s.title, routes: s.routes, trains: upcoming(data?.trains[i]) }));
   }
@@ -57,7 +69,7 @@ export function start(cfg) {
   const emptyText = () => data ? 'No trains scheduled right now' : (error ? 'No data' : 'Loading…');
 
   function renderLed(secs, nowClock) {
-    return `<div class="top"><span>Uptown <small class="via">to Lex/63 St</small></span><span class="time">${nowClock}</span></div>` +
+    return `<div class="top">${header('span')}<span class="time">${nowClock}</span></div>` +
       secs.map((s) => `
         <div class="label">${esc(s.title)}</div>
         <div class="board">
@@ -70,7 +82,7 @@ export function start(cfg) {
   }
 
   function renderScreen(secs, nowClock) {
-    return `<div class="top"><h1>Uptown <small class="via">to Lex/63 St</small></h1><span class="time">${nowClock}</span></div>` +
+    return `<div class="top">${header('h1')}<span class="time">${nowClock}</span></div>` +
       secs.map((s) => {
         const routes = [...new Set([...s.routes, ...s.trains.map((t) => t.routeId)])].sort();
         return `<div class="panel">
@@ -101,11 +113,13 @@ export function start(cfg) {
 
   async function load() {
     try {
-      const names = [...new Set(cfg.stations.map((s) => s.feed))];
+      const names = [...new Set(cfg.stations.flatMap(feedsOf))];
       const feeds = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await getFeed(f)])));
       const now = Date.now() / 1000;
       data = {
-        trains: cfg.stations.map((s) => nextTrains(feeds[s.feed], s.stop, { viaStopId: s.via ?? null, now, count: 8 })),
+        trains: cfg.stations.map((s) => feedsOf(s)
+          .flatMap((f) => nextTrains(feeds[f], s.stop, { viaStopId: s.via ?? null, now, count: show + 4 }))
+          .sort((a, b) => a.time - b.time)),
         fetchedAt: now,
       };
       error = null;
