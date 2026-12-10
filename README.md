@@ -20,7 +20,7 @@ A web-only board at `/downtown/` (`downtown/index.html`): the next 6 downtown tr
 
 All the pages are thin shells over the shared `board.js` and `board.css`; each passes its stations (and, for Downtown, its heading and train count) to `start()`. The Windows tray app has a 42 version too, `UptownTrains42.exe` (see below).
 
-Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key.
+Destination names come from `stations.js`, generated from the `stops.txt` file in the MTA's static GTFS data. The data refreshes every 30 s from the MTA's free real-time GTFS feeds, which need no API key. Every station reads three feeds (A/C/E, B/D/F/M and N/Q/R/W), because a rerouted train shows up only in its own line's feed: an E running on the 6 Av line, for example, appears at 57 St only via the A/C/E feed. If one feed can't be downloaded, the board shows the rest and says which lines are missing.
 
 ## Run it
 

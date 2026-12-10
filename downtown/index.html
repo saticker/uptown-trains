@@ -38,14 +38,14 @@
   setTimeout(function () { startFailed('timed out'); }, 15000);
 </script>
 <script type="module">
-import { start } from '../board.js?v=6';
+import { start } from '../board.js?v=8';
 start({
   heading: 'Downtown',
   sub: 'from Lex/63 St',
   show: 6, // one station, so room for more trains
   stations: [
-    // Both feeds: the M (and any F) and the Q (and any N) all stop here.
-    { title: 'Lexington Av/63 St', routes: ['M', 'Q'], feed: ['bdfm', 'nqrw'], stop: 'B08S' },
+    // The M (and any F or E) and the Q (and any N) all stop here.
+    { title: 'Lexington Av/63 St', routes: ['M', 'Q'], stop: 'B08S' },
   ],
 });
 </script>

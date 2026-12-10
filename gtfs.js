@@ -1,7 +1,10 @@
 // Minimal GTFS-Realtime decoder plus the "next uptown trains" logic.
 // No dependencies: it reads only the protobuf fields this app needs.
 
+// Every station reads all three: a train can be rerouted onto another line's tracks
+// (e.g. the E running on the 6 Av line) and still appears only in its own line's feed.
 export const FEEDS = {
+  ace: 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-ace',
   bdfm: 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-bdfm',
   nqrw: 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-nqrw',
 };

@@ -1,12 +1,13 @@
 // The board shared by every version of the app; each page calls start() with its two stations.
 // Versioned URLs: bump ?v= whenever a file changes, so a browser never pairs a page with a
 // stale cached copy (GitHub Pages caches for 10 minutes).
-import { FEEDS, decodeFeed, nextTrains, station } from './gtfs.js?v=3';
+import { FEEDS, decodeFeed, nextTrains, station } from './gtfs.js?v=4';
 import { STATIONS } from './stations.js?v=3';
 
 /**
- * cfg.stations: [{ title, routes, feed, stop, via? }]: trains at `stop`, only those later calling at `via`.
- *   feed is 'bdfm', 'nqrw', or a list of both (trains from each are merged).
+ * cfg.stations: [{ title, routes, stop, via? }]: trains at `stop`, only those later calling at `via`.
+ *   Trains come from every feed in FEEDS, so rerouted trains (e.g. an E on the 6 Av line) show up too.
+ *   routes: the station's usual lines, for its sign; any other line with a train shown is added.
  * cfg.heading / cfg.sub: the header ("Uptown" / "to Lex/63 St" by default; sub: null for none).
  * cfg.show: trains shown per station (default 4).
  */
@@ -14,7 +15,6 @@ export function start(cfg) {
   const heading = cfg.heading ?? 'Uptown';
   const sub = cfg.sub === undefined ? 'to Lex/63 St' : cfg.sub;
   const show = cfg.show ?? 4;
-  const feedsOf = (s) => [].concat(s.feed);
   const header = (tag) => `<${tag}>${esc(heading)}${sub ? ` <small class="via">${esc(sub)}</small>` : ''}</${tag}>`;
   window.appStarted = true;
 
@@ -23,7 +23,7 @@ export function start(cfg) {
   const clock = (t) => new Date(t * 1000).toLocaleTimeString('en-US',
     { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
   // Platform-sign short forms for destinations too long for a phone row.
-  const SHORT = { D43: 'Coney Island', M01: 'Middle Village' };
+  const SHORT = { D43: 'Coney Island', M01: 'Middle Village', G05: 'Jamaica Center' };
   const name = (stopId) => SHORT[station(stopId)] ?? STATIONS[station(stopId)] ?? heading;
   const colour = (r = '') => 'BDFM'.includes(r) ? 'c-o' : 'NQRW'.includes(r) ? 'c-y' : 'ACE'.includes(r) ? 'c-b' : 'c-g';
 
@@ -107,19 +107,24 @@ export function start(cfg) {
     } else if (data) {
       const age = Math.round(Date.now() / 1000 - data.fetchedAt);
       status.className = '';
-      status.textContent = `Updated ${age < 5 ? 'just now' : `${age} s ago`}`;
+      status.textContent = `Updated ${age < 5 ? 'just now' : `${age} s ago`}` +
+        (data.missing.length ? ` · ${data.missing.join(', ')} lines unavailable` : '');
     }
   }
 
   async function load() {
     try {
-      const names = [...new Set(cfg.stations.flatMap(feedsOf))];
-      const feeds = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await getFeed(f)])));
+      // One feed failing shouldn't blank the board: show what loaded and say which lines are missing.
+      const names = Object.keys(FEEDS);
+      const got = await Promise.allSettled(names.map(getFeed));
+      const feeds = got.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+      if (!feeds.length) throw got[0].reason;
       const now = Date.now() / 1000;
       data = {
-        trains: cfg.stations.map((s) => feedsOf(s)
-          .flatMap((f) => nextTrains(feeds[f], s.stop, { viaStopId: s.via ?? null, now, count: show + 4 }))
+        trains: cfg.stations.map((s) => feeds
+          .flatMap((f) => nextTrains(f, s.stop, { viaStopId: s.via ?? null, now, count: show + 4 }))
           .sort((a, b) => a.time - b.time)),
+        missing: names.filter((_, i) => got[i].status === 'rejected').map((n) => n.toUpperCase()),
         fetchedAt: now,
       };
       error = null;

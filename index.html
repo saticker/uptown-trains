@@ -38,11 +38,11 @@
   setTimeout(function () { startFailed('timed out'); }, 15000);
 </script>
 <script type="module">
-import { start } from './board.js?v=6';
+import { start } from './board.js?v=8';
 start({
   stations: [
-    { title: '57 St–6 Av', routes: ['M'], feed: 'bdfm', stop: 'B10N' },                     // M
-    { title: '57 St–7 Av', routes: ['N', 'Q'], feed: 'nqrw', stop: 'R14N', via: 'B08N' },   // Q (and rush-hour N) to Lex/63 St
+    { title: '57 St–6 Av', routes: ['M'], stop: 'B10N' },                     // M
+    { title: '57 St–7 Av', routes: ['N', 'Q'], stop: 'R14N', via: 'B08N' },   // Q (and rush-hour N) to Lex/63 St
   ],
 });
 </script>

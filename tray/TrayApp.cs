@@ -362,7 +362,7 @@ namespace UptownTrains
             if (error != null) return "Couldn't update";
             if (data == null) return "Loading…";
             int age = (int)(Gtfs.Now() - data.FetchedAt);
-            return age < 5 ? "Updated just now" : "Updated " + age + " s ago";
+            return (age < 5 ? "Updated just now" : "Updated " + age + " s ago") + (data.Missing > 0 ? " · some lines missing" : "");
         }
 
         string Tooltip()

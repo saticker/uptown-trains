@@ -279,8 +279,15 @@ namespace UptownTrains
             new Section { Title = Variant.Second.Title, Routes = Variant.Second.Routes, Trains = Upcoming(data?.Seventh, now, 4) },
         };
 
-        static string Dest(Train t) =>
-            Stations.Names.TryGetValue(Gtfs.Station(t.DestStopId) ?? "", out var n) ? n : "Uptown";
+        // Platform-sign short forms for destinations too long for a row.
+        static readonly Dictionary<string, string> Short = new Dictionary<string, string>
+            { ["D43"] = "Coney Island", ["M01"] = "Middle Village", ["G05"] = "Jamaica Center" };
+
+        static string Dest(Train t)
+        {
+            string id = Gtfs.Station(t.DestStopId) ?? "";
+            return Short.TryGetValue(id, out var s) ? s : Stations.Names.TryGetValue(id, out var n) ? n : "Uptown";
+        }
 
         static string EmptyText(Board data, string status, bool led) =>
             data != null ? (led ? "No trains scheduled" : "No trains scheduled right now")

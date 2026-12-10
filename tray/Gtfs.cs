@@ -38,11 +38,18 @@ namespace UptownTrains
     {
         // Sixth = the first (orange, 6 Av line) station, Seventh = the second (yellow, Broadway line) one.
         public List<Train> Sixth = new List<Train>(), Seventh = new List<Train>();
+        public int Missing; // feeds that couldn't be downloaded this time
         public double FetchedAt;
     }
 
     public static class Gtfs
     {
+        // Every station reads all three: a rerouted train (e.g. an E on the 6 Av line) appears only in its own line's feed.
+        public static readonly string[] FeedUrls = {
+            "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-ace",
+            "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-bdfm",
+            "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-nqrw",
+        };
         public const string BdfmUrl = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-bdfm";
         public const string NqrwUrl = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs-nqrw";
 
@@ -233,14 +240,19 @@ namespace UptownTrains
         /// <summary>Downloads both feeds and picks the trains for each station.</summary>
         public static Board Load()
         {
-            var feeds = new Dictionary<string, Feed>();
-            foreach (var st in new[] { Variant.First, Variant.Second })
-                if (!feeds.ContainsKey(st.Feed)) feeds[st.Feed] = Decode(Download(st.Feed == "bdfm" ? BdfmUrl : NqrwUrl));
+            // Download the feeds in parallel; one failing doesn't stop the others.
+            var tasks = FeedUrls.Select(u => System.Threading.Tasks.Task.Run(() => Decode(Download(u)))).ToArray();
+            try { System.Threading.Tasks.Task.WaitAll(tasks); } catch (AggregateException) { }
+            var feeds = tasks.Where(t => t.Status == System.Threading.Tasks.TaskStatus.RanToCompletion).Select(t => t.Result).ToList();
+            if (feeds.Count == 0) throw tasks[0].Exception?.InnerException ?? new Exception("no feeds");
             double now = Now();
+            List<Train> At(StationInfo s) =>
+                feeds.SelectMany(f => NextTrains(f, s.Stop, s.Via, now, 8)).OrderBy(t => t.Time).Take(8).ToList();
             return new Board
             {
-                Sixth = NextTrains(feeds[Variant.First.Feed], Variant.First.Stop, Variant.First.Via, now, 8),
-                Seventh = NextTrains(feeds[Variant.Second.Feed], Variant.Second.Stop, Variant.Second.Via, now, 8),
+                Sixth = At(Variant.First),
+                Seventh = At(Variant.Second),
+                Missing = FeedUrls.Length - feeds.Count,
                 FetchedAt = now,
             };
         }
